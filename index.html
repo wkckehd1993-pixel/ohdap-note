@@ -1336,28 +1336,18 @@ function addNote(p,my,manual){
 }
 
 /* ───────── 문제 카드 ───────── */
+const shownA=new Set();
 function qCard(p){
   const s=SM[p.subj]||SUBJ[0],t=tries[p.id],inN=!!notes[p.id];
-  let ans='';
-  if(p.choices){
-    ans='<div class="choices">'+p.choices.map((c,i)=>{
-      const v=String(i+1);let cl='ch';
-      if(t){if(t.ok===null){if(v===t.ans)cl+=' sel'}else if(v===String(p.answer)&&t.ok)cl+=' right';else if(v===t.ans&&!t.ok)cl+=' wrong'}
-      return `<button class="${cl}" data-pick="${esc(p.id)}" data-v="${v}" aria-label="${i+1}번"><span>${MK[i]}</span><span>${esc(c)}</span></button>`}).join('')+'</div>';
-  }else{
-    ans=`<div class="short"><input id="sa-${esc(p.id)}" inputmode="decimal" placeholder="답 입력" value="${t?esc(t.ans):''}" aria-label="단답 입력"><button class="btn navy" data-short="${esc(p.id)}">채점</button></div>`;
-  }
-  let v='';
-  if(t&&t.ok===null)v=`<div class="verdict" style="background:var(--line2);color:var(--sub)">내 답 ${esc(ansTxt(p,t.ans))}을(를) 기록했어요. 이 시험은 정답이 아직 등록되지 않아 채점은 나중에 돼요. 헷갈렸다면 오답노트에 담아 두세요.</div>`;
-  else if(t)v=t.ok?`<div class="verdict ok">정답이에요!${inN?' 오답노트에도 담겨 있어요.':''}</div>`
-              :`<div class="verdict no">아쉽게 틀렸어요. 이 문제를 <a href="#notes" data-go="${esc(p.id)}">오답노트</a>에 자동으로 옮겨 적었어요. 아래에 풀이를 남겨 보세요.</div>`;
+  const sh=shownA.has(p.id);
+  const ans=`<div class="ansline" style="padding-top:8px">${p.answer?`<button data-qa="${esc(p.id)}">${sh?'정답 가리기':'정답 보기'}</button>${sh?`<span>정답 <span class="rt">${esc(ansTxt(p,String(p.answer)))}</span></span>`:''}`:'<span class="hint">정답 등록 전</span>'}</div>`;
+  const v='';
   return `<article class="card" style="--c:${s.c}" id="q-${esc(p.id)}">
    <div class="qtop"><span class="num">${esc(p.no??'')}</span><span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span><span class="pts">${esc(p.pts??'')}점</span></div>
    <div class="qbody">${esc(p.text)}${p.img?`<img class="qimg" src="${esc(p.img)}" alt="${esc(p.exam)} ${esc(p.no)}번 문제" loading="lazy">`:''}</div>
    ${ans}${v}
    <div class="qfoot">
      <button class="${inN?'in':'pri'}" data-add="${esc(p.id)}">${inN?'오답노트에 있음 · 보러 가기':'오답노트에 담기'}</button>
-     ${t?`<button data-reset="${esc(p.id)}">다시 풀기</button>`:''}
    </div></article>`;
 }
 function grade(p,a){
@@ -1373,7 +1363,7 @@ function rerenderCard(id){const el=$('q-'+id),p=P(id);if(!el||!p)return;const w=
 /* ───────── 화면: 기출문제 ───────── */
 function viewProblems(){
   const ps=allP();
-  let h=`<h1>기출문제</h1><p class="lead">문제를 풀고 답을 고르면 바로 채점돼요. 틀린 문제는 오답노트에 자동으로 옮겨 적힙니다.</p>
+  let h=`<h1>기출문제</h1><p class="lead">문제를 보고 오답노트에 담아 손으로 풀어 보세요. 정답은 '정답 보기'로 확인해요.</p>
   <div class="tabs" role="tablist"><button data-tab="unit" class="${ui.tab==='unit'?'on':''}">과목별</button><button data-tab="exam" class="${ui.tab==='exam'?'on':''}">시험별</button></div>`;
   let list=[],title='',col='var(--navy)';
   if(ui.tab==='unit'){
@@ -1392,7 +1382,8 @@ function viewProblems(){
     const parts=[['','전체'],['common','공통'],...SUBJ.filter(s=>inEx.some(p=>p.subj===s.k&&p.no>22)).map(s=>[s.k,s.name])];
     if(!parts.some(x=>x[0]===ui.part))ui.part='';
     if(inEx.some(p=>p.no>22))h+='<div class="units">'+parts.map(([k,l])=>`<button class="chip ${ui.part===k?'on':''}" data-part="${k}">${esc(l)}${k==='common'?' 1~22':k?' 23~30':''}</button>`).join('')+'</div>';
-    list=inEx.filter(p=>!ui.part||(ui.part==='common'?p.no<=22:(p.no>22&&p.subj===ui.part))).sort((a,b)=>(a.no||0)-(b.no||0)||ord.indexOf(a.subj)-ord.indexOf(b.subj));
+    const inP=inEx.filter(p=>!ui.part||(ui.part==='common'?p.no<=22:(p.no>22&&p.subj===ui.part)));
+    list=inP.sort((a,b)=>(a.no||0)-(b.no||0)||ord.indexOf(a.subj)-ord.indexOf(b.subj));
     title=`${ui.exam} ${list.length}문항`;
   }
   h+=`<div class="head2" style="--c:${col}"><span>${esc(title)}</span></div>`;
@@ -1820,7 +1811,7 @@ $('app').addEventListener('click',e=>{
   else if(d.unit!==undefined&&b.classList.contains('chip')&&!d.reason){ui.unit=d.unit;persistUI();render(true)}
   else if(d.exam){ui.exam=d.exam;ui.part='';persistUI();render(true)}
   else if(d.part!==undefined){ui.part=d.part;persistUI();render(true)}
-  else if(d.pick){const p=P(d.pick);if(tries[p.id])return;grade(p,d.v)}
+  else if(d.qa){shownA.has(d.qa)?shownA.delete(d.qa):shownA.add(d.qa);rerenderCard(d.qa)}
   else if(d.short){const p=P(d.short),v=$('sa-'+p.id).value.trim();if(!v)return toast('답을 입력해 주세요');grade(p,v)}
   else if(d.reset){delete tries[d.reset];save(K.tries,tries);rerenderCard(d.reset)}
   else if(d.add){const p=P(d.add);if(notes[p.id]){location.hash='notes';setTimeout(()=>$('n-'+p.id)?.scrollIntoView({block:'start'}),50)}else{addNote(p,tries[p.id]&&!tries[p.id].ok?tries[p.id].ans:'',true);toast('오답노트에 담았어요');rerenderCard(p.id)}}
