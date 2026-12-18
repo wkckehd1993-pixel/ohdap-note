@@ -721,7 +721,7 @@ function noteCard(n){
      <div><div class="lbl">이 문제를 담은 이유 <small>하나만 골라요</small></div>
        <div class="kinds" style="margin-top:6px">${KINDS.map(([k,t,d,c])=>`<button class="kind ${n.kind===k?'on':''}" style="--k:${c}" data-kind="${id}" data-k="${k}"><b>${esc(t)}</b><small>${esc(d)}</small></button>`).join('')}</div></div>
      <label><div class="lbl">핵심 개념 한 줄</div><input class="inp" style="margin-top:6px" data-field="key" data-id="${id}" value="${esc(n.key)}" placeholder="예: 극솟값은 f′(x)=0 이고 부호가 −에서 +로 바뀌는 점"></label>
-     <div><div class="lbl">손으로 풀기 <small>펜슬로 쓰고 두 손가락으로 확대해요 · 자동 저장</small></div>
+     <div><div class="lbl">손으로 풀기 <small>애플펜슬로만 써요 · 손가락은 화면 이동, 두 손가락은 확대 · 자동 저장</small></div>
        <div class="pad" style="margin-top:6px">
          <div class="ptools">
            ${PENS.map(([c,nm])=>`<button class="pt pen" data-tool="pen" data-color="${c}" aria-label="${nm} 펜" title="${nm} 펜"><i style="background:${c}"></i></button>`).join('')}
@@ -735,7 +735,6 @@ function noteCard(n){
            <button class="pt" data-undo="${id}" title="되돌리기" aria-label="되돌리기" style="font-size:18px">↶</button>
            <button class="pt" data-clear="${id}" title="모두 지우기">모두 지우기</button>
            <button class="pt" data-zoom="${id}" title="두 손가락으로 벌리면 확대돼요. 누르면 원래 크기로">100%</button>
-           <button class="pt" data-finger="1" title="손가락으로 쓸지, 화면을 움직일지">✋ 손가락</button>
            <button class="pt big" data-full="${id}" title="풀이 칸을 화면 가득 크게">⤢ 크게</button>
          </div>
          <div class="padq">${p.img?`<img src="${esc(p.img)}" alt="${esc(p.exam)} ${esc(p.no)}번 문제">`:`<div class="qbody">${esc(p.text)}</div>`}</div>
@@ -825,7 +824,7 @@ const PK='ohdap.v1.pen';
 let tool=Object.assign({t:'pen',c:'#1a1a1a',w:'m',e:'m'},load(PK,{}).tool||{}),penSeen=!!load(PK,{}).penSeen,finger=load(PK,{}).finger||'auto';
 const hist={},inkT={};
 const savePen=()=>{try{localStorage.setItem(PK,JSON.stringify({tool,penSeen,finger}))}catch(e){}};
-const fingerDraws=()=>finger==='draw'||(finger==='auto'&&!penSeen);
+const fingerDraws=()=>false; // 손가락·마우스는 쓰지 않음: 펜슬로만 쓴다
 const inkOf=id=>notes[id].ink||(notes[id].ink={h:700,s:[]});
 const MAXH=4000;
 const ctxOf=cv=>cv._x||(cv._x=cv.getContext('2d',{desynchronized:true})||cv.getContext('2d'));
@@ -881,7 +880,7 @@ function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').fo
   const scroller=()=>{const pad=cv.closest('.pad');return pad&&pad.classList.contains('full')?pad:null};
   cv.addEventListener('pointerdown',e=>{
     if(e.pointerType==='pen'){setPenSeen();if(cur)endStroke(true);touches.clear();gest=null;e.preventDefault();startStroke(e);return}
-    if(e.pointerType==='mouse'){if(e.button!==0)return;e.preventDefault();startStroke(e);return}
+    if(e.pointerType==='mouse'){if(!penSeen)toast('풀이는 애플펜슬로만 쓸 수 있어요');return}
     // 손가락·손바닥
     if(cur&&curId!==e.pointerId&&cur.pen)return; // 펜으로 쓰는 중엔 손바닥 무시
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
