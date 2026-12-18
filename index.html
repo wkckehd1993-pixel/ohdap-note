@@ -102,7 +102,7 @@ h1{font-size:22px;font-weight:800;color:var(--navy);line-height:1.3}
 .hard summary::-webkit-details-marker{display:none}
 .hard .hw{margin-left:auto;font-size:13px;color:var(--sub)}
 .hard .hw b{color:var(--no)}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .stat b{display:block;font-size:26px;font-weight:800;color:var(--navy);line-height:1.2}
 .stat small{font-size:12px;color:var(--mut);font-weight:600}
@@ -696,17 +696,17 @@ function viewProblems(){
 function viewNotes(){
   const arr=Object.values(notes).sort((a,b)=>b.last.localeCompare(a.last)||0);
   const done=arr.filter(n=>n.done).length;
-  let h=`<h1>내 오답노트</h1><p class="lead">틀린 문제가 자동으로 옮겨 적혀 있어요. 문제 아래에 틀린 이유와 나의 풀이를 남기고, 다시 풀어 맞히면 복습 완료!</p>
+  let h=`<h1>내 오답노트</h1><p class="lead">틀린 문제가 자동으로 옮겨 적혀 있어요. 문제 아래에 담은 이유를 고르고 펜슬로 풀이를 남겨 보세요.</p>
   <p class="print-name">이름: ____________ &nbsp; 출력일: ${today()}</p>`;
   if(!arr.length)return h+'<div class="empty"><b>오답노트가 비어 있어요</b>기출문제에서 문제를 풀다가 틀리면 여기에 자동으로 적혀요.<br><br><a class="btn navy" href="#problems" style="text-decoration:none;display:inline-block">기출문제 풀러 가기</a></div>'+backupRow();
-  h+=`<div class="stats"><div class="stat"><b>${arr.length}</b><small>오답 문항</small></div><div class="stat"><b style="color:var(--hl)">${arr.length-done}</b><small>복습할 문항</small></div><div class="stat"><b style="color:var(--ok)">${done}</b><small>복습 완료</small></div></div>`;
+  h+=`<div class="stats"><div class="stat"><b>${arr.length}</b><small>오답 문항</small></div>${KINDS.map(([k,t,,c])=>`<div class="stat"><b style="color:${c}">${arr.filter(n=>n.kind===k).length}</b><small>${esc(t)}</small></div>`).join('')}</div>`;
   const mx=Math.max(1,...SUBJ.map(s=>arr.filter(n=>n.snap.subj===s.k).length));
   h+='<div class="bars">'+SUBJ.map(s=>{const c=arr.filter(n=>n.snap.subj===s.k).length;return `<div class="brow" style="--c:${s.c}"><span>${esc(s.name)}</span><span class="btrack"><i style="width:${c/mx*100}%"></i></span><span>${c}문항</span></div>`}).join('')+'</div>';
   h+=`<div class="filters"><select id="f-s" aria-label="과목"><option value="">모든 과목</option>${SUBJ.map(s=>`<option value="${s.k}" ${ui.fs===s.k?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
    <select id="f-r" aria-label="담은 이유"><option value="">모든 이유</option>${KINDS.map(k=>`<option value="${k[0]}" ${ui.fr===k[0]?'selected':''}>${esc(k[1])}</option>`).join('')}<option value="none" ${ui.fr==='none'?'selected':''}>아직 안 고름</option></select>
-   <select id="f-st" aria-label="상태"><option value="">전체</option><option value="todo" ${ui.fst==='todo'?'selected':''}>복습할 문항</option><option value="done" ${ui.fst==='done'?'selected':''}>복습 완료</option></select>
+
    <button class="btn" id="b-print">인쇄·PDF</button></div>`;
-  const f=arr.filter(n=>(!ui.fs||n.snap.subj===ui.fs)&&(!ui.fr||(ui.fr==='none'?!n.kind:n.kind===ui.fr))&&(!ui.fst||(ui.fst==='done')===n.done));
+  const f=arr.filter(n=>(!ui.fs||n.snap.subj===ui.fs)&&(!ui.fr||(ui.fr==='none'?!n.kind:n.kind===ui.fr))&&true);
   h+=f.length?'<div class="list">'+f.map(noteCard).join('')+'</div>':'<div class="empty"><b>조건에 맞는 문항이 없어요</b>필터를 바꿔 보세요.</div>';
   return h+backupRow();
 }
@@ -714,7 +714,7 @@ function backupRow(){return `<div class="row no-print" style="margin-top:18px"><
 function noteCard(n){
   const p=n.snap,s=SM[p.subj]||SUBJ[0],id=esc(n.pid);
   return `<article class="card note" style="--c:${s.c}" id="n-${id}">
-   <div class="nhead"><span class="num">${esc(p.no??'')}</span><span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span>${n.done?'<span class="done-badge">복습 완료</span>':''}<span class="date">${esc(n.added)} 작성${n.wrong>1?` · ${n.wrong}번 틀림`:''}</span></div>
+   <div class="nhead"><span class="num">${esc(p.no??'')}</span><span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span><span class="date">${esc(n.added)} 작성${n.wrong>1?` · ${n.wrong}번 틀림`:''}</span></div>
    <div class="qbody">${esc(p.text)}${p.img?`<img class="qimg" src="${esc(p.img)}" alt="${esc(p.exam)} ${esc(p.no)}번 문제" loading="lazy">`:''}</div>
    ${p.choices&&p.choices.some(c=>c)?'<div class="qbody" style="padding-top:0">'+p.choices.map((c,i)=>`${MK[i]} ${esc(c)}`).join('　 ')+'</div>':''}
    <div class="ansline">${n.my?`<span>내 답 <span class="my">${esc(ansTxt(p,n.my))}</span></span>`:'<span class="hint">직접 담은 문제</span>'}
@@ -723,7 +723,6 @@ function noteCard(n){
    <div class="write">
      <div><div class="lbl">이 문제를 담은 이유 <small>하나만 골라요</small></div>
        <div class="kinds" style="margin-top:6px">${KINDS.map(([k,t,d,c])=>`<button class="kind ${n.kind===k?'on':''}" style="--k:${c}" data-kind="${id}" data-k="${k}"><b>${esc(t)}</b><small>${esc(d)}</small></button>`).join('')}</div></div>
-     <label><div class="lbl">핵심 개념 한 줄</div><input class="inp" style="margin-top:6px" data-field="key" data-id="${id}" value="${esc(n.key)}" placeholder="예: 극솟값은 f′(x)=0 이고 부호가 −에서 +로 바뀌는 점"></label>
      <div><div class="lbl">손으로 풀기 <small>애플펜슬로만 써요 · 손가락은 화면 이동, 두 손가락은 확대 · 자동 저장</small></div>
        <div class="pad" style="margin-top:6px">
          <div class="ptools">
@@ -748,7 +747,6 @@ function noteCard(n){
      ${n.photos.length?`<div><div class="lbl">예전에 올린 사진</div><div class="photos" style="margin-top:6px">${n.photos.map((src,i)=>`<div class="ph"><img src="${esc(src)}" alt="손풀이 사진 ${i+1}"><button data-delph="${id}" data-i="${i}" aria-label="사진 삭제">×</button></div>`).join('')}</div></div>`:''}
      <div class="row"><span class="saved" id="sv-${id}">자동 저장돼요</span></div>
    </div>
-   ${n.snap.answer?`<div class="retry">${retryHTML(n)}</div>`:''}
    <div class="qfoot"><button data-delnote="${id}" style="color:var(--no)">오답노트에서 지우기</button></div>
   </article>`;
 }
@@ -978,9 +976,9 @@ function teacherStudents(st){
   const q=T.q.trim(),list=st.filter(p=>!q||p.sid.includes(q)||p.name.includes(q));
   let h=`<div class="filters"><input class="inp" id="t-q" style="max-width:240px" placeholder="학번이나 이름으로 찾기" value="${esc(T.q)}"></div>`;
   if(!list.length)return h+'<div class="empty"><b>학생이 없어요</b>학생들이 가입하면 여기에 나와요.</div>';
-  h+='<div class="tbl-wrap"><table class="tbl"><thead><tr><th>학번</th><th>이름</th><th>푼 문제</th><th>틀림</th><th>오답노트</th><th title="몰라서 · 실수 · 좋은 문제">몰라서·실수·좋은문제</th><th>복습 완료</th><th>마지막 활동</th><th></th></tr></thead><tbody>';
+  h+='<div class="tbl-wrap"><table class="tbl"><thead><tr><th>학번</th><th>이름</th><th>푼 문제</th><th>틀림</th><th>오답노트</th><th title="몰라서 · 실수 · 좋은 문제">몰라서·실수·좋은문제</th><th>마지막 활동</th><th></th></tr></thead><tbody>';
   for(const p of list){const tr=Object.values(p.tries||{}),ns=T.rows.filter(r=>r.user_id===p.user_id),last=[p.updated_at,...ns.map(r=>r.updated_at)].filter(Boolean).sort().pop();
-    h+=`<tr><td><b>${esc(p.sid)}</b></td><td>${esc(p.name)}</td><td>${tr.length}</td><td>${tr.filter(t=>t.ok===false).length}</td><td>${ns.length}</td><td>${['know','slip','keep'].map(k=>ns.filter(r=>r.kind===k).length).join(' · ')}</td><td>${ns.filter(r=>r.done).length}</td><td>${tdate(last)}</td>
+    h+=`<tr><td><b>${esc(p.sid)}</b></td><td>${esc(p.name)}</td><td>${tr.length}</td><td>${tr.filter(t=>t.ok===false).length}</td><td>${ns.length}</td><td>${['know','slip','keep'].map(k=>ns.filter(r=>r.kind===k).length).join(' · ')}</td><td>${tdate(last)}</td>
      <td class="acts"><button class="btn navy" data-tview="${esc(p.user_id)}">오답노트 보기</button><button class="btn" data-tpw="${esc(p.sid)}">비밀번호 초기화</button><button class="btn" data-tdel="${esc(p.sid)}" style="color:var(--no)">계정 삭제</button></td></tr>`}
   return h+'</tbody></table></div><p class="hint" style="margin-top:10px">새 학생 가입을 막고 싶으면 Supabase의 Authentication → Sign In / Providers에서 ‘Allow new users to sign up’을 끄세요.</p>';
 }
@@ -1002,7 +1000,7 @@ function teacherDetail(){
   if(!d.notes)return h+'<p class="lead">오답노트를 불러오는 중…</p>';
   if(!d.notes.length)return h+'<div class="empty"><b>아직 오답노트가 없어요</b></div>';
   return h+'<div class="list">'+d.notes.map(n=>{const q=n.snap,s=SM[q.subj]||SUBJ[0],k=esc(n.pid),last=(n.retries||[]).slice(-1)[0];
-    return `<article class="card note" style="--c:${s.c}"><div class="nhead"><span class="num">${esc(q.no??'')}</span><span class="src">${esc(q.exam)}</span><span class="tag">${esc(s.name)} · ${esc(q.unit)}</span>${n.done?'<span class="done-badge">복습 완료</span>':''}<span class="date">${esc(n.added)} 작성${n.wrong>1?` · ${n.wrong}번 틀림`:''}</span></div>
+    return `<article class="card note" style="--c:${s.c}"><div class="nhead"><span class="num">${esc(q.no??'')}</span><span class="src">${esc(q.exam)}</span><span class="tag">${esc(s.name)} · ${esc(q.unit)}</span><span class="date">${esc(n.added)} 작성${n.wrong>1?` · ${n.wrong}번 틀림`:''}</span></div>
      <div class="qbody">${esc(q.text)}${q.img?`<img class="qimg" src="${esc(q.img)}" alt="" loading="lazy">`:''}</div>
      <div class="ansline">${n.my?`<span>학생 답 <span class="my">${esc(ansTxt(q,n.my))}</span></span>`:'<span class="hint">직접 담은 문제</span>'}${q.answer?`<span>정답 <span class="rt">${esc(ansTxt(q,q.answer))}</span></span>`:''}${(n.retries||[]).length?`<span>다시 풀기 ${n.retries.length}번${last?(last.ok?' · 마지막에 맞힘':' · 마지막에 틀림'):''}</span>`:''}</div>
      <div class="write">${(fixKind(n),'')}<div><div class="lbl">담은 이유</div><div>${n.kind&&KM[n.kind]?`<span class="kbadge" style="--k:${KM[n.kind][3]}">${esc(KM[n.kind][1])}</span>`:'<span class="hint">(아직 안 고름)</span>'}</div></div>
