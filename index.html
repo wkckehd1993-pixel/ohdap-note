@@ -6455,14 +6455,14 @@ function grade(p,a){
 function rerenderCard(id){const el=$('q-'+id),p=P(id);if(!el||!p)return;const w=document.createElement('div');w.innerHTML=qCard(p);const n=w.firstElementChild;el.replaceWith(n);math(n)}
 
 /* ───────── 화면: 기출문제 ───────── */
-// 시험 이름 → 시행 연도·달. 예: '2027학년도 6월 모평' → 2026년 6월, '2025년 3월 학평 가형' → 2025년 3월
+// 시험 이름 → 시행 연도·달. 수능 예시문항·예비시행은 연도 목록 대신 '예시문항' 묶음(y=9999)에. 예: '2027학년도 6월 모평' → 2026년 6월, '2025년 3월 학평 가형' → 2025년 3월
 function examInfo(e){
   let m;
   if((m=e.match(/^(\d{4})학년도 수능 예시문항(.*)$/)))return{y:9999,m:0,ml:'예시',label:'수능 예시문항'+m[2],sub:m[1]+'학년도 · '};
   if((m=e.match(/^(\d{4})년 (\d+)월 (학평)(.*)$/)))return{y:+m[1],m:+m[2],ml:m[2]+'월',label:'학평'+m[4],sub:'교육청 · '};
   if((m=e.match(/^(\d{4})학년도 (\d+)월 (모평)(.*)$/)))return{y:m[1]-1,m:+m[2],ml:m[2]+'월',label:'모평'+m[4],sub:m[1]+'학년도 · '};
   if((m=e.match(/^(\d{4})학년도 수능(.*)$/)))return{y:m[1]-1,m:11,ml:'11월',label:'수능'+m[2],sub:m[1]+'학년도 · '};
-  if((m=e.match(/^(\d{4})학년도 예비시행(.*)$/)))return{y:m[1]-2,m:5,ml:'5월',label:'수능 예비시행'+m[2],sub:m[1]+'학년도 · '};
+  if((m=e.match(/^(\d{4})학년도 예비시행(.*)$/)))return{y:9999,m:1,ml:'예비',label:'수능 예비시행'+m[2],sub:m[1]+'학년도 · 2012년 5월 시행 · '};
   if((m=e.match(/^(\d{4})/)))return{y:+m[1],m:12,ml:'기타',label:e,sub:''};
   return{y:0,m:12,ml:'기타',label:e,sub:''};
 }
