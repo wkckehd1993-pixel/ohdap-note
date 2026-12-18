@@ -164,6 +164,17 @@ textarea.memo{min-height:120px;background-image:repeating-linear-gradient(transp
 .pt.big{background:#1a2744;color:#fff;border-color:#1a2744}
 .pt.big.on{background:#e03131;border-color:#e03131;color:#fff}
 .padq{display:none}
+.pad{position:relative}
+.pad:not(.full){max-height:220px;cursor:pointer}
+.pad.empty:not(.full){max-height:84px}
+.pad:not(.full) .ptools,.pad:not(.full) .growrow{display:none!important}
+.pad:not(.full) canvas.ink{pointer-events:none}
+.padcover{position:absolute;inset:0;width:100%;border:0;background:linear-gradient(transparent 40%,rgba(255,255,255,.92));display:flex;align-items:flex-end;justify-content:center;padding:0 0 14px;font-size:14.5px;font-weight:800;color:#1a2744;cursor:pointer}
+.pad.empty .padcover{align-items:center;padding:0;background:#fafaf8}
+.padcover span{background:#fff;border:1px solid var(--line);border-radius:20px;padding:7px 16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.pad.full .padcover{display:none}
+.padcover .c-e,.pad.empty .padcover .c-f{display:none}
+.pad.empty .padcover .c-e{display:inline}
 .pad.full{position:fixed;inset:0;z-index:60;border:0;border-radius:0;overflow-y:auto;overscroll-behavior:contain;margin:0!important;padding-bottom:env(safe-area-inset-bottom)}
 .pad.full .ptools{position:sticky;top:0;z-index:2;padding-top:max(6px,env(safe-area-inset-top))}
 .pad.full .padq{display:block;padding:8px 12px;border-bottom:1px solid #eee;background:#fff}
@@ -723,7 +734,7 @@ function noteCard(n){
    <div class="write">
      <div><div class="lbl">이 문제를 담은 이유 <small>하나만 골라요</small></div>
        <div class="kinds" style="margin-top:6px">${KINDS.map(([k,t,d,c])=>`<button class="kind ${n.kind===k?'on':''}" style="--k:${c}" data-kind="${id}" data-k="${k}"><b>${esc(t)}</b><small>${esc(d)}</small></button>`).join('')}</div></div>
-     <div><div class="lbl">손으로 풀기 <small>애플펜슬로만 써요 · 손가락은 화면 이동, 두 손가락은 확대 · 자동 저장</small></div>
+     <div><div class="lbl">손으로 풀기 <small>눌러서 크게 연 다음 애플펜슬로 써요 · 자동 저장</small></div>
        <div class="pad" style="margin-top:6px">
          <div class="ptools">
            ${PENS.map(([c,nm])=>`<button class="pt pen" data-tool="pen" data-color="${c}" aria-label="${nm} 펜" title="${nm} 펜"><i style="background:${c}"></i></button>`).join('')}
@@ -741,6 +752,7 @@ function noteCard(n){
          </div>
          <div class="padq">${p.img?`<img src="${esc(p.img)}" alt="${esc(p.exam)} ${esc(p.no)}번 문제">`:`<div class="qbody">${esc(p.text)}</div>`}</div>
          <canvas class="ink" data-ink="${id}" aria-label="손풀이 칸"></canvas>
+         <button class="padcover" data-full="${id}"><span class="c-e">✏️ 눌러서 펜슬로 풀기</span><span class="c-f">✏️ 눌러서 크게 보기·이어 쓰기</span></button>
          <div class="row growrow"><button class="btn" data-grow="${id}">아래에 쓸 공간 더 만들기</button></div>
        </div></div>
      ${n.memo?`<div><div class="lbl">예전에 쓴 메모</div><div class="preview" style="margin-top:6px">${esc(n.memo)}</div></div>`:''}
@@ -845,7 +857,7 @@ function drawStroke(x,st,S,ox,oy){const p=st.p,n=p.length/3,X=i=>(p[i*3]-ox)*S,Y
 function paintInk(x,ink,S,ox,oy,W,H){paintBg(x,W,H);for(const st of ink.s)drawStroke(x,Object.assign({},st,{done:1,_j:0}),S,ox,oy)}
 function drawPad(cv){const id=cv.dataset.ink,ink=inkOf(id),r=devicePixelRatio||1,w=cv.clientWidth||600,k=w/1000,v=cv._v||(cv._v={z:1,ox:0,oy:0});
   const H=ink.h*k;cv.style.height=H+'px';const pw=Math.round(w*r),ph=Math.round(H*r);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}
-  cv._k=k;cv._r=r;clampV(cv);repaint(cv)}
+  cv._k=k;cv._r=r;clampV(cv);repaint(cv);cv.closest('.pad')?.classList.toggle('empty',!ink.s.length)}
 function repaint(cv){const x=ctxOf(cv),ink=inkOf(cv.dataset.ink),v=cv._v,r=cv._r,k=cv._k,w=cv.width/r,H=cv.height/r;x.setTransform(r,0,0,r,0,0);paintInk(x,ink,k*v.z,v.ox,v.oy,w,H);zoomLabel(cv)}
 function clampV(cv){const v=cv._v,ink=inkOf(cv.dataset.ink);v.z=Math.min(4,Math.max(1,v.z));v.ox=Math.min(1000-1000/v.z,Math.max(0,v.ox));v.oy=Math.min(ink.h-ink.h/v.z,Math.max(0,v.oy))}
 function zoomLabel(cv){const b=cv.closest('.pad')?.querySelector('[data-zoom]');if(b){const z=Math.round(cv._v.z*100);b.textContent=z===100?'100%':z+'% ⟲';b.classList.toggle('on',z!==100)}}
@@ -901,7 +913,7 @@ function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').fo
     v.z*=Math.exp(-e.deltaY/200);clampV(cv);v.ox=ix-(e.clientX-b.left)/S();v.oy=iy-(e.clientY-b.top)/S();clampV(cv);repaint(cv)},{passive:false});
 })}
 function togglePad(pad,force){const on=force!==undefined?force:!pad.classList.contains('full');if(on===pad.classList.contains('full')||pad._anim)return;
-  const b=pad.querySelector('[data-full]'),cv=pad.querySelector('canvas[data-ink]'),ink=inkOf(cv.dataset.ink);
+  const b=pad.querySelector('.ptools [data-full]'),cv=pad.querySelector('canvas[data-ink]'),ink=inkOf(cv.dataset.ink);
   const clip=r=>`inset(${Math.max(0,r.top)}px ${Math.max(0,innerWidth-r.right)}px ${Math.max(0,innerHeight-r.bottom)}px ${Math.max(0,r.left)}px round 10px)`;
   const slow=!matchMedia('(prefers-reduced-motion: reduce)').matches,opt={duration:slow?320:1,easing:'cubic-bezier(.2,.8,.2,1)'};
   if(on){const r=pad.getBoundingClientRect(),ph=document.createElement('div');ph.className='padph';ph.style.height=r.height+'px';pad.before(ph);pad._ph=ph;
