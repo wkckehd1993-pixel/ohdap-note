@@ -44,6 +44,9 @@ h1{font-size:22px;font-weight:800;color:var(--navy);line-height:1.3}
 .tabs button.on{background:var(--navy);color:var(--bg)}
 /* 과목 카드 */
 .subjs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.subjs.six{grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px}
+.subjs.six .subj{padding:11px 10px;gap:8px}
+.subjs.six .sym{width:32px;height:32px;font-size:14px}
 .subj{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 14px;text-align:left;border-left-width:1px}
 .subj.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
 .sym{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:16px;background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c);flex:none;font-family:'Times New Roman',serif}
@@ -616,7 +619,7 @@ const save=(k,v)=>{onSaved&&onSaved(k);try{localStorage.setItem(k,JSON.stringify
 let notes=load(K.notes,{});      // pid → 오답 기록
 let custom=load(K.custom,[]);    // 선생님이 등록한 문제
 let tries=load(K.tries,{});      // pid → {ans, ok}
-let ui=Object.assign({tab:'unit',subj:'m1',unit:'',pts:'',exam:'',part:'',fs:'',fr:'',fst:''},load(K.ui,{}));
+let ui=Object.assign({tab:'unit',subj:'m1',unit:'',pts:'',ns:'',nu:'',np:'',exam:'',part:'',fs:'',fr:'',fst:''},load(K.ui,{}));
 const allP=()=>[...BASE,...custom];
 const P=id=>allP().find(p=>p.id===id);
 // 나중에 등록된 정답을 이미 옮겨 적은 오답에도 반영
@@ -715,14 +718,19 @@ function viewNotes(){
   let h=`<h1>내 오답노트</h1><p class="lead">틀린 문제가 자동으로 옮겨 적혀 있어요. 문제 아래 풀이 칸을 눌러 펜슬로 풀이를 남겨 보세요.</p>
   <p class="print-name">이름: ____________ &nbsp; 출력일: ${today()}</p>`;
   if(!arr.length)return h+'<div class="empty"><b>오답노트가 비어 있어요</b>기출문제에서 문제를 풀다가 틀리면 여기에 자동으로 적혀요.<br><br><a class="btn navy" href="#problems" style="text-decoration:none;display:inline-block">기출문제 풀러 가기</a></div>'+backupRow();
-  h+=`<div class="stats"><div class="stat"><b>${arr.length}</b><small>오답 문항</small></div></div>`;
-  const mx=Math.max(1,...SUBJ.map(s=>arr.filter(n=>n.snap.subj===s.k).length));
-  h+='<div class="bars">'+SUBJ.map(s=>{const c=arr.filter(n=>n.snap.subj===s.k).length;return `<div class="brow" style="--c:${s.c}"><span>${esc(s.name)}</span><span class="btrack"><i style="width:${c/mx*100}%"></i></span><span>${c}문항</span></div>`}).join('')+'</div>';
-  h+=`<div class="filters"><select id="f-s" aria-label="과목"><option value="">모든 과목</option>${SUBJ.map(s=>`<option value="${s.k}" ${ui.fs===s.k?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
-
-
-   <button class="btn" id="b-print">인쇄·PDF</button></div>`;
-  const f=arr.filter(n=>(!ui.fs||n.snap.subj===ui.fs)&&true);
+  // 기출문제 과목별 탭처럼: 과목 카드 → 단원 칩 → 배점 칩
+  if(ui.ns&&!SM[ui.ns])ui.ns='';
+  const cnt=k=>arr.filter(n=>n.snap.subj===k).length;
+  h+='<div class="subjs six">'+`<button class="subj ${!ui.ns?'on':''}" style="--c:var(--navy)" data-nsubj=""><span class="sym">∑</span><span><b>전체</b><small>${arr.length}문항</small></span></button>`
+    +SUBJ.map(s=>`<button class="subj ${ui.ns===s.k?'on':''}" style="--c:${s.c}" data-nsubj="${s.k}"><span class="sym">${esc(s.sym)}</span><span><b>${esc(s.name)}</b><small>${cnt(s.k)}문항</small></span></button>`).join('')+'</div>';
+  const inS=arr.filter(n=>!ui.ns||n.snap.subj===ui.ns),col=ui.ns?SM[ui.ns].c:'var(--navy)';
+  if(ui.ns){const us=[...SM[ui.ns].units,...new Set(inS.map(n=>n.snap.unit).filter(u=>!SM[ui.ns].units.includes(u)))];if(ui.nu&&!us.includes(ui.nu))ui.nu='';
+    h+=`<div class="units" style="--c:${col}"><button class="chip ${!ui.nu?'on':''}" data-nunit="">전체 ${inS.length}</button>`+us.map(u=>`<button class="chip ${ui.nu===u?'on':''}" data-nunit="${esc(u)}">${esc(u)} ${inS.filter(n=>n.snap.unit===u).length}</button>`).join('')+'</div>'}
+  else ui.nu='';
+  const inU=inS.filter(n=>!ui.nu||n.snap.unit===ui.nu);
+  h+=`<div class="units pts" style="--c:${col}"><span class="ptl">배점</span><button class="chip ${!ui.np?'on':''}" data-npts="">전체 ${inU.length}</button>`+[2,3,4].map(k=>`<button class="chip ${ui.np==k?'on':''}" data-npts="${k}">${k}점 ${inU.filter(n=>n.snap.pts==k).length}</button>`).join('')+'</div>';
+  const f=inU.filter(n=>!ui.np||n.snap.pts==ui.np);
+  h+=`<div class="head2" style="--c:${col}"><span>${esc(ui.ns?SM[ui.ns].name:'전체')}${ui.nu?' · '+esc(ui.nu):''}${ui.np?' · '+ui.np+'점':''} 오답 ${f.length}문항</span><button class="btn no-print" id="b-print">인쇄·PDF</button></div>`;
   h+=f.length?'<div class="list">'+f.map(noteCard).join('')+'</div>':'<div class="empty"><b>조건에 맞는 문항이 없어요</b>필터를 바꿔 보세요.</div>';
   return h+backupRow();
 }
@@ -1115,6 +1123,9 @@ $('app').addEventListener('click',e=>{
   if(cur()==='teacher'&&(d.ttab||d.tview||d.tpw||d.tdel||/^t-/.test(b.id))){teacherClick(b);return}
   if(d.tab){ui.tab=d.tab;persistUI();render(true)}
   else if(d.subj){ui.subj=d.subj;ui.unit='';persistUI();render(true)}
+  else if(d.nsubj!==undefined){ui.ns=d.nsubj;ui.nu='';persistUI();render(true)}
+  else if(d.nunit!==undefined){ui.nu=d.nunit;persistUI();render(true)}
+  else if(d.npts!==undefined){ui.np=d.npts;persistUI();render(true)}
   else if(d.pts!==undefined&&b.classList.contains('chip')){ui.pts=d.pts;persistUI();render(true)}
   else if(d.unit!==undefined&&b.classList.contains('chip')&&!d.reason){ui.unit=d.unit;persistUI();render(true)}
   else if(d.exam){ui.exam=d.exam;ui.part='';persistUI();render(true)}
