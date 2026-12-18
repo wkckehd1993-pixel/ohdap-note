@@ -703,16 +703,10 @@ function noteCard(n){
        <div class="mtools">${MATHB.map(([lb,t],i)=>`<button class="mb" data-mb="${id}" data-i="${i}" title="${esc(t)}">${lb}</button>`).join('')}</div>
        <textarea class="memo" style="margin-top:6px" data-field="memo" data-id="${id}" id="memo-${id}" placeholder="헷갈렸던 점, 다음에 주의할 점을 짧게 적어 보세요.">${esc(n.memo)}</textarea>
        <div class="preview" id="pv-${id}" style="margin-top:6px">${n.memo.includes('$')?esc(n.memo):''}</div></div>
-     <details class="more"${n.photos.length?' open':''}><summary>사진·굿노트로 올리기${n.photos.length?` (${n.photos.length}장)`:''}</summary>
-       <div class="photos" data-drop="${id}" style="margin-top:6px">${n.photos.map((src,i)=>`<div class="ph"><img src="${esc(src)}" alt="손풀이 사진 ${i+1}"><button data-delph="${id}" data-i="${i}" aria-label="사진 삭제">×</button></div>`).join('')}
-       <label class="addph">+ 사진 추가<input type="file" accept="image/*" multiple data-photo="${id}" hidden></label>
-       <div class="paste" contenteditable="true" data-paste="${id}" role="textbox" aria-label="굿노트에서 복사한 풀이 붙여넣기">굿노트에서 복사한 풀이를<br>여기에 길게 눌러 붙여넣기</div></div>
-       <p class="hint" style="margin-top:6px">아이패드 화면 분할로 굿노트를 옆에 띄우고 손풀이를 이 칸으로 끌어다 놓아도 돼요.</p>
-     </details>
+     ${n.photos.length?`<div><div class="lbl">예전에 올린 사진</div><div class="photos" style="margin-top:6px">${n.photos.map((src,i)=>`<div class="ph"><img src="${esc(src)}" alt="손풀이 사진 ${i+1}"><button data-delph="${id}" data-i="${i}" aria-label="사진 삭제">×</button></div>`).join('')}</div></div>`:''}
      <div class="row"><span class="saved" id="sv-${id}">자동 저장돼요</span></div>
    </div>
    ${n.snap.answer?`<div class="retry">${retryHTML(n)}</div>`:''}
-   <div class="gn"><button class="btn" data-gn="${id}">굿노트로 보내기</button><span class="hint">문제와 빈 풀이 칸을 그림으로 만들어요. 굿노트에서 손으로 푼 뒤 다시 가져오세요.</span></div>
    <div class="qfoot"><button data-delnote="${id}" style="color:var(--no)">오답노트에서 지우기</button></div>
   </article>`;
 }
