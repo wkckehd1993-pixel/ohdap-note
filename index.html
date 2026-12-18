@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수학 기출 오답노트</title>
+<meta name="claude:search" content="고등학교 수학 기출문제를 과목별·시험별로 풀고, 틀린 문제가 자동으로 오답노트에 옮겨 적히는 학습 페이지. 오답노트에서는 문제 아래에 틀린 이유, 나의 풀이와 메모, 손풀이 사진을 남기고 다시 풀어 복습할 수 있다. 수식은 KaTeX로 표시되며, 선생님은 문제를 직접 등록할 수 있다. 오답 노트, 기출 문제집, 복습 노트와 비슷하다.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f8f7f4,#14161b);--card:light-dark(#ffffff,#1d2027);--soft:light-dark(#fafaf8,#22262e);
+--line:light-dark(#e2e0da,#323641);--line2:light-dark(#f0ede8,#2a2e37);
+--navy:light-dark(#1a2744,#c9d4f0);--ink:light-dark(#2c2a27,#e6e4df);--sub:light-dark(#5c5a57,#a9a6a0);--mut:light-dark(#8a8680,#868379);
+--ok:#1a7f64;--no:#e03131;--hl:#e65100}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 'Noto Sans KR',sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;min-height:100dvh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #3b5bdb;outline-offset:2px}
+/* 상단바 */
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 96%,transparent);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.bar{max-width:980px;margin:0 auto;height:52px;display:flex;align-items:center;gap:14px;padding:0 16px}
+.logo{font-weight:800;font-size:16px;color:var(--navy);white-space:nowrap}
+nav{display:flex;gap:2px;margin-left:auto}
+nav a{padding:7px 12px;border-radius:8px;font-size:14px;font-weight:700;color:var(--sub);text-decoration:none;white-space:nowrap}
+nav a.on{background:var(--navy);color:var(--bg)}
+nav a .cnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--no);color:#fff;font-size:11px;line-height:18px;text-align:center}
+main{max-width:980px;margin:0 auto;padding:18px 16px 80px}
+h1{font-size:22px;font-weight:800;color:var(--navy);line-height:1.3}
+.lead{color:var(--sub);font-size:14px;margin:4px 0 16px}
+.tabs{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
+.tabs button{border:0;background:none;padding:7px 16px;border-radius:7px;font-weight:700;font-size:14px;color:var(--sub)}
+.tabs button.on{background:var(--navy);color:var(--bg)}
+/* 과목 카드 */
+.subjs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.subj{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 14px;text-align:left;border-left-width:1px}
+.subj.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
+.sym{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:16px;background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c);flex:none;font-family:'Times New Roman',serif}
+.subj b{display:block;color:var(--navy);font-size:15px}
+.subj small{color:var(--mut);font-size:12px;font-weight:600}
+.units{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 16px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--sub)}
+.chip.on{background:var(--c,var(--navy));border-color:var(--c,var(--navy));color:#fff}
+.head2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px;flex-wrap:wrap}
+.head2 span{font-size:13px;font-weight:700;color:var(--c,var(--navy))}
+/* 문제 카드 */
+.list{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.qtop{display:flex;align-items:center;gap:8px;padding:11px 14px 0;flex-wrap:wrap}
+.num{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:800;background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c);flex:none}
+.src{font-size:12px;font-weight:700;color:var(--sub)}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:color-mix(in srgb,var(--c) 10%,transparent);color:var(--c)}
+.pts{font-size:11px;color:var(--mut);font-weight:600;margin-left:auto}
+.qbody{padding:10px 14px 4px;font-size:15.5px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
+.qbody .katex{font-size:1.08em}
+.qimg{display:block;width:100%;max-width:640px;margin:6px 0;border:1px solid var(--line2);border-radius:6px;background:#fff}
+.choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:6px 14px 12px}
+@media(max-width:560px){.choices{gap:4px}.ch{font-size:13.5px;padding:8px 2px;flex-direction:column;gap:0}}
+.ch{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:8px 6px;min-height:44px;font-size:14.5px;display:flex;align-items:center;justify-content:center;gap:4px}
+.ch.sel{border-color:var(--navy);background:color-mix(in srgb,var(--navy) 10%,transparent);font-weight:700}
+.ch.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.ch.wrong{border-color:var(--no);background:color-mix(in srgb,var(--no) 10%,transparent)}
+.short{display:flex;gap:8px;align-items:center;padding:6px 14px 12px;flex-wrap:wrap}
+.short input{width:150px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:16px}
+.qfoot{display:flex;border-top:1px solid var(--line2)}
+.qfoot button{flex:1;min-height:44px;border:0;border-right:1px solid var(--line2);background:var(--soft);color:var(--sub);font-size:13px;font-weight:700}
+.qfoot button:last-child{border-right:0}
+.qfoot button.pri{color:var(--c)}
+.qfoot button.in{color:var(--hl)}
+.verdict{margin:0 14px 12px;padding:9px 12px;border-radius:8px;font-size:13.5px;font-weight:600}
+.verdict.ok{background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok)}
+.verdict.no{background:color-mix(in srgb,var(--no) 10%,transparent);color:var(--no)}
+.verdict a{color:inherit;font-weight:800}
+/* 연도별 */
+.exams{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-bottom:16px}
+.exam{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-align:left}
+.exam.on{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy) inset}
+.exam b{display:block;color:var(--navy);font-size:14px}
+.exam small{color:var(--mut);font-size:12px}
+/* 오답노트 */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:26px;font-weight:800;color:var(--navy);line-height:1.2}
+.stat small{font-size:12px;color:var(--mut);font-weight:600}
+.bars{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px;display:grid;gap:7px}
+.brow{display:grid;grid-template-columns:84px minmax(0,1fr) 40px;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--sub)}
+.btrack{height:10px;border-radius:5px;background:var(--line2);overflow:hidden}
+.btrack i{display:block;height:100%;border-radius:5px;background:var(--c)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.filters select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:14px;min-height:40px}
+.note .nhead{display:flex;align-items:center;gap:8px;padding:12px 14px 0;flex-wrap:wrap}
+.note .date{font-size:11.5px;color:var(--mut);margin-left:auto}
+.done-badge{font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.ansline{display:flex;gap:14px;flex-wrap:wrap;padding:0 14px 10px;font-size:13.5px}
+.ansline .my{color:var(--no);font-weight:700}
+.ansline .rt{color:var(--ok);font-weight:700}
+.ansline button{border:0;background:none;color:var(--sub);text-decoration:underline;font-size:13px;padding:0}
+.write{border-top:1px dashed var(--line);background:color-mix(in srgb,var(--hl) 4%,var(--card));padding:12px 14px 14px;display:grid;gap:10px}
+.lbl{font-size:12.5px;font-weight:800;color:var(--navy);display:flex;align-items:center;gap:6px;justify-content:space-between}
+.lbl small{font-weight:500;color:var(--mut)}
+.reasons{display:flex;flex-wrap:wrap;gap:6px}
+.reasons .chip{--c:var(--hl)}
+textarea,.inp{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 12px;font-size:16px;line-height:1.7;resize:vertical}
+textarea.memo{min-height:120px;background-image:repeating-linear-gradient(transparent 0 26.2px,var(--line2) 26.2px 27.2px);background-attachment:local;background-position:0 9px}
+.preview{border:1px solid var(--line2);border-radius:8px;padding:10px 12px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;font-size:15px}
+.preview:empty{display:none}
+.photos{display:flex;gap:8px;flex-wrap:wrap}
+.ph{position:relative}
+.ph img{display:block;height:110px;border-radius:8px;border:1px solid var(--line)}
+.ph button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px}
+.addph{height:110px;min-width:110px;border:1px dashed var(--line);border-radius:8px;background:var(--soft);color:var(--sub);font-size:13px;font-weight:700;display:grid;place-items:center;padding:0 12px}
+.paste{height:110px;min-width:130px;border:1px dashed var(--line);border-radius:8px;background:var(--soft);color:var(--sub);font-size:12.5px;font-weight:700;display:grid;place-items:center;padding:0 10px;text-align:center;caret-color:transparent;outline-offset:2px}
+.photos.drag{outline:2px dashed var(--c);outline-offset:4px;border-radius:8px}
+.gn{border-top:1px solid var(--line2);padding:10px 14px;background:var(--soft);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gn .hint{flex:1;min-width:200px}
+#gn-img{max-width:100%;max-height:55vh;border:1px solid var(--line);border-radius:8px;display:block;margin:0 auto;background:#fff;-webkit-touch-callout:default}
+#gn-cap{position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#111;font:17px/1.9 'Noto Sans KR',sans-serif;padding:40px 44px}
+#gn-cap .h{display:flex;justify-content:space-between;font-size:13px;color:#555;border-bottom:2px solid #1a2744;padding-bottom:8px;margin-bottom:16px}
+#gn-cap .t{white-space:pre-wrap;font-size:18px}
+#gn-cap .c{margin-top:10px;font-size:17px}
+#gn-cap .w{margin-top:26px;border-top:1px solid #999;padding-top:6px;font-size:13px;color:#777;height:640px;background:repeating-linear-gradient(transparent 0 39px,#e4e4e4 39px 40px)}
+.pad{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ptools{display:flex;gap:4px;align-items:center;padding:6px;border-bottom:1px solid #eee;background:#fafaf8;flex-wrap:wrap;color:#444}
+.pt{min-width:40px;height:40px;border:1px solid transparent;border-radius:8px;background:none;font-size:13px;font-weight:700;color:#555;display:grid;place-items:center;padding:0 8px}
+.pt i{display:block;width:18px;height:18px;border-radius:50%}
+.pt.on{border-color:#1a2744;background:#eef1f8}
+.ptools .sp{flex:1}
+canvas.ink{display:block;width:100%;touch-action:none;cursor:crosshair;background:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas.ink.pen{touch-action:pan-y pinch-zoom}
+.mtools{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.mb{min-width:44px;height:38px;border:1px solid var(--line);border-radius:7px;background:var(--card);font-size:14px;padding:0 8px;font-family:'Times New Roman',serif}
+details.more summary{cursor:pointer;font-size:12.5px;font-weight:800;color:var(--navy);padding:4px 0;min-height:32px}
+details.more .photos{margin-top:6px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px;min-height:42px;font-size:13.5px;font-weight:700;color:var(--sub)}
+.btn.navy{background:var(--navy);border-color:var(--navy);color:var(--bg)}
+.btn.red{color:var(--no)}
+.saved{font-size:12px;color:var(--mut)}
+.retry{padding:10px 14px;border-top:1px solid var(--line2);background:var(--soft)}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:34px 18px;text-align:center;color:var(--sub)}
+.empty b{display:block;color:var(--navy);font-size:16px;margin-bottom:4px}
+/* 문제 등록 */
+.form{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:12px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.form label{display:grid;gap:4px;font-size:12.5px;font-weight:700;color:var(--navy)}
+.form select,.form input{border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:9px 10px;font-size:16px;min-height:42px}
+.chgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+@media(max-width:560px){.chgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hint{font-size:12.5px;color:var(--mut);line-height:1.6}
+.hint code{background:var(--line2);padding:1px 5px;border-radius:4px}
+.cnt[hidden]{display:none!important}
+.who{font-size:12px;color:var(--sub);white-space:nowrap;display:flex;gap:6px;align-items:center}
+.who[hidden]{display:none}
+.who button{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:4px 8px;font-size:12px;color:var(--sub)}
+.login{max-width:400px;margin:6vh auto 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:12px}
+.login h1{font-size:22px}.login label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--navy)}
+.login input{border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:11px 12px;font-size:16px}
+.login .err{color:var(--no);font-size:13px;min-height:1.2em}
+.sync{font-size:11px;color:var(--mut)}
+@media(max-width:640px){.who .sid{display:none}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--navy);color:var(--bg);padding:11px 18px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;background:rgba(26,39,68,.5);display:none;align-items:center;justify-content:center;padding:18px;z-index:40}
+.modal.on{display:flex}
+.modal .box{background:var(--card);border-radius:14px;padding:20px;max-width:520px;width:100%;display:grid;gap:10px}
+.modal h3{color:var(--navy);font-size:17px}
+.modal textarea{min-height:140px;font-size:13px;font-family:monospace}
+.sample{font-size:12px;color:var(--mut);margin:-8px 0 12px}
+@media(max-width:440px){.lg2{display:none}}
+@media(max-width:640px){.logo{font-size:14px}nav a{padding:7px 9px;font-size:13px}.bar{gap:8px}.stat b{font-size:22px}}
+@media print{header,nav,.tabs,.filters,.qfoot,.retry,.no-print,.addph,.paste,.gn,.ph button,.btn,.stats,.bars{display:none!important}
+ body{background:#fff;color:#000}.card{break-inside:avoid;box-shadow:none;border-color:#999}.write{background:#fff}
+ textarea{border:0;background:none!important;resize:none}.print-name{display:block!important}}
+.print-name{display:none;font-size:13px;margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <span class="logo">수학 기출<span class="lg2"> 오답노트</span></span>
+  <nav>
+    <a href="#problems" id="nv-problems">기출문제</a>
+    <a href="#notes" id="nv-notes">내 오답노트<span class="cnt" id="nv-cnt" hidden></span></a>
+    <a href="#manage" id="nv-manage">문제 등록</a>
+  </nav>
+  <span class="who" id="who" hidden></span>
+</div></header>
+<main id="app"><p class="lead">불러오는 중…</p></main>
+<div class="toast" id="toast" role="status"></div>
+<div id="gn-cap" aria-hidden="true"></div>
+<div class="modal" id="modal"><div class="box">
+  <h3 id="m-title"></h3><p class="hint" id="m-desc"></p>
+  <img id="gn-img" alt="굿노트로 보낼 문제 그림" hidden><textarea id="m-text" spellcheck="false"></textarea>
+  <div class="row"><button class="btn navy" id="m-ok"></button><button class="btn" id="m-copy">복사</button><button class="btn" id="m-close">닫기</button></div>
+</div></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script>
+{
+/* ───────── 과목 ───────── */
+const SUBJ=[
+ {k:'m1',name:'대수',sym:'log',c:'#3b5bdb',units:['지수와 로그','지수함수와 로그함수','삼각함수','수열']},
+ {k:'m2',name:'미적분Ⅰ',sym:"f′",c:'#0ca678',units:['함수의 극한과 연속','미분','적분']},
+ {k:'prob',name:'확률과 통계',sym:'P',c:'#f08c00',units:['경우의 수','확률','통계']},
+ {k:'geo',name:'기하',sym:'△',c:'#7048e8',old:true,units:['이차곡선','평면벡터','공간도형과 공간좌표']},
+ {k:'calc',name:'미적분Ⅱ',sym:'∫',c:'#e03131',old:true,units:['수열의 극한','미분법','적분법']}
+];
+const SM=Object.fromEntries(SUBJ.map(s=>[s.k,s]));
+const MK=['①','②','③','④','⑤'];
+
+/* ───────── 기출 문항 (공통 1~22, 선택 23~30) ─────────
+   문항 그림: q/<시험>/  정답: 수능·모평은 평가원 정답표 기준(홀수형). answer가 ''이면 정답 미등록 */
+const BASE=[
+ {"id": "27c01", "subj": "m1", "unit": "지수와 로그", "exam": "2027학년도 수능", "no": 1, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/2027/c-01.png"},
+ {"id": "27c02", "subj": "m2", "unit": "미분", "exam": "2027학년도 수능", "no": 2, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/2027/c-02.png"},
+ {"id": "27c03", "subj": "m1", "unit": "수열", "exam": "2027학년도 수능", "no": 3, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/2027/c-03.png"},
+ {"id": "27c04", "subj": "m2", "unit": "함수의 극한과 연속", "exam": "2027학년도 수능", "no": 4, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/2027/c-04.png"},
+ {"id": "27c05", "subj": "m2", "unit": "적분", "exam": "2027학년도 수능", "no": 5, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/2027/c-05.png"},
+ {"id": "27c06", "subj": "m1", "unit": "삼각함수", "exam": "2027학년도 수능", "no": 6, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/2027/c-06.png"},
+ {"id": "27c07", "subj": "m2", "unit": "미분", "exam": "2027학년도 수능", "no": 7, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/2027/c-07.png"},
+ {"id": "27c08", "subj": "m1", "unit": "지수와 로그", "exam": "2027학년도 수능", "no": 8, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/2027/c-08.png"},
+ {"id": "27c09", "subj": "m2", "unit": "적분", "exam": "2027학년도 수능", "no": 9, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/2027/c-09.png"},
+ {"id": "27c10", "subj": "m1", "unit": "삼각함수", "exam": "2027학년도 수능", "no": 10, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/2027/c-10.png"},
+ {"id": "27c11", "subj": "m2", "unit": "미분", "exam": "2027학년도 수능", "no": 11, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/2027/c-11.png"},
+ {"id": "27c12", "subj": "m1", "unit": "수열", "exam": "2027학년도 수능", "no": 12, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/2027/c-12.png"},
+ {"id": "27c13", "subj": "m2", "unit": "적분", "exam": "2027학년도 수능", "no": 13, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/2027/c-13.png"},
+ {"id": "27c14", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2027학년도 수능", "no": 14, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/2027/c-14.png"},
+ {"id": "27c15", "subj": "m2", "unit": "함수의 극한과 연속", "exam": "2027학년도 수능", "no": 15, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/2027/c-15.png"},
+ {"id": "27c16", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2027학년도 수능", "no": 16, "pts": 3, "text": "", "choices": null, "answer": "2", "img": "q/2027/c-16.png"},
+ {"id": "27c17", "subj": "m2", "unit": "적분", "exam": "2027학년도 수능", "no": 17, "pts": 3, "text": "", "choices": null, "answer": "20", "img": "q/2027/c-17.png"},
+ {"id": "27c18", "subj": "m1", "unit": "수열", "exam": "2027학년도 수능", "no": 18, "pts": 3, "text": "", "choices": null, "answer": "5", "img": "q/2027/c-18.png"},
+ {"id": "27c19", "subj": "m2", "unit": "미분", "exam": "2027학년도 수능", "no": 19, "pts": 3, "text": "", "choices": null, "answer": "31", "img": "q/2027/c-19.png"},
+ {"id": "27c20", "subj": "m1", "unit": "삼각함수", "exam": "2027학년도 수능", "no": 20, "pts": 4, "text": "", "choices": null, "answer": "169", "img": "q/2027/c-20.png"},
+ {"id": "27c21", "subj": "m2", "unit": "미분", "exam": "2027학년도 수능", "no": 21, "pts": 4, "text": "", "choices": null, "answer": "135", "img": "q/2027/c-21.png"},
+ {"id": "27c22", "subj": "m1", "unit": "수열", "exam": "2027학년도 수능", "no": 22, "pts": 4, "text": "", "choices": null, "answer": "98", "img": "q/2027/c-22.png"},
+ {"id": "27calc23", "subj": "calc", "unit": "미분법", "exam": "2027학년도 수능", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/2027/calc-23.png"},
+ {"id": "27calc24", "subj": "calc", "unit": "적분법", "exam": "2027학년도 수능", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/2027/calc-24.png"},
+ {"id": "27calc25", "subj": "calc", "unit": "수열의 극한", "exam": "2027학년도 수능", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/2027/calc-25.png"},
+ {"id": "27calc26", "subj": "calc", "unit": "적분법", "exam": "2027학년도 수능", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/2027/calc-26.png"},
+ {"id": "27calc27", "subj": "calc", "unit": "미분법", "exam": "2027학년도 수능", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/2027/calc-27.png"},
+ {"id": "27calc28", "subj": "calc", "unit": "미분법", "exam": "2027학년도 수능", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/2027/calc-28.png"},
+ {"id": "27calc29", "subj": "calc", "unit": "수열의 극한", "exam": "2027학년도 수능", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "12", "img": "q/2027/calc-29.png"},
+ {"id": "27calc30", "subj": "calc", "unit": "적분법", "exam": "2027학년도 수능", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "75", "img": "q/2027/calc-30.png"},
+ {"id": "27geo23", "subj": "geo", "unit": "평면벡터", "exam": "2027학년도 수능", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/2027/geo-23.png"},
+ {"id": "27geo24", "subj": "geo", "unit": "이차곡선", "exam": "2027학년도 수능", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/2027/geo-24.png"},
+ {"id": "27geo25", "subj": "geo", "unit": "공간도형과 공간좌표", "exam": "2027학년도 수능", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/2027/geo-25.png"},
+ {"id": "27geo26", "subj": "geo", "unit": "이차곡선", "exam": "2027학년도 수능", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/2027/geo-26.png"},
+ {"id": "27geo27", "subj": "geo", "unit": "공간도형과 공간좌표", "exam": "2027학년도 수능", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/2027/geo-27.png"},
+ {"id": "27geo28", "subj": "geo", "unit": "평면벡터", "exam": "2027학년도 수능", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/2027/geo-28.png"},
+ {"id": "27geo29", "subj": "geo", "unit": "이차곡선", "exam": "2027학년도 수능", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "45", "img": "q/2027/geo-29.png"},
+ {"id": "27geo30", "subj": "geo", "unit": "공간도형과 공간좌표", "exam": "2027학년도 수능", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "223", "img": "q/2027/geo-30.png"},
+ {"id": "27prob23", "subj": "prob", "unit": "경우의 수", "exam": "2027학년도 수능", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/2027/prob-23.png"},
+ {"id": "27prob24", "subj": "prob", "unit": "확률", "exam": "2027학년도 수능", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/2027/prob-24.png"},
+ {"id": "27prob25", "subj": "prob", "unit": "통계", "exam": "2027학년도 수능", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/2027/prob-25.png"},
+ {"id": "27prob26", "subj": "prob", "unit": "확률", "exam": "2027학년도 수능", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/2027/prob-26.png"},
+ {"id": "27prob27", "subj": "prob", "unit": "통계", "exam": "2027학년도 수능", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/2027/prob-27.png"},
+ {"id": "27prob28", "subj": "prob", "unit": "경우의 수", "exam": "2027학년도 수능", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/2027/prob-28.png"},
+ {"id": "27prob29", "subj": "prob", "unit": "통계", "exam": "2027학년도 수능", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "41", "img": "q/2027/prob-29.png"},
+ {"id": "27prob30", "subj": "prob", "unit": "확률", "exam": "2027학년도 수능", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "15", "img": "q/2027/prob-30.png"},
+ {"id": "e10c01", "subj": "m1", "unit": "지수와 로그", "exam": "2026년 10월 학평", "no": 1, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/c-01.png"},
+ {"id": "e10c02", "subj": "m2", "unit": "미분", "exam": "2026년 10월 학평", "no": 2, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/c-02.png"},
+ {"id": "e10c03", "subj": "m1", "unit": "수열", "exam": "2026년 10월 학평", "no": 3, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/c-03.png"},
+ {"id": "e10c04", "subj": "m2", "unit": "함수의 극한과 연속", "exam": "2026년 10월 학평", "no": 4, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/c-04.png"},
+ {"id": "e10c05", "subj": "m2", "unit": "미분", "exam": "2026년 10월 학평", "no": 5, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/c-05.png"},
+ {"id": "e10c06", "subj": "m1", "unit": "삼각함수", "exam": "2026년 10월 학평", "no": 6, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/c-06.png"},
+ {"id": "e10c07", "subj": "m2", "unit": "적분", "exam": "2026년 10월 학평", "no": 7, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/c-07.png"},
+ {"id": "e10c08", "subj": "m1", "unit": "지수와 로그", "exam": "2026년 10월 학평", "no": 8, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/c-08.png"},
+ {"id": "e10c09", "subj": "m2", "unit": "함수의 극한과 연속", "exam": "2026년 10월 학평", "no": 9, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/c-09.png"},
+ {"id": "e10c10", "subj": "m1", "unit": "수열", "exam": "2026년 10월 학평", "no": 10, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/c-10.png"},
+ {"id": "e10c11", "subj": "m2", "unit": "적분", "exam": "2026년 10월 학평", "no": 11, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/c-11.png"},
+ {"id": "e10c12", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2026년 10월 학평", "no": 12, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/c-12.png"},
+ {"id": "e10c13", "subj": "m2", "unit": "미분", "exam": "2026년 10월 학평", "no": 13, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/c-13.png"},
+ {"id": "e10c14", "subj": "m1", "unit": "삼각함수", "exam": "2026년 10월 학평", "no": 14, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/c-14.png"},
+ {"id": "e10c15", "subj": "m2", "unit": "미분", "exam": "2026년 10월 학평", "no": 15, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/c-15.png"},
+ {"id": "e10c16", "subj": "m1", "unit": "수열", "exam": "2026년 10월 학평", "no": 16, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e10/c-16.png"},
+ {"id": "e10c17", "subj": "m2", "unit": "적분", "exam": "2026년 10월 학평", "no": 17, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e10/c-17.png"},
+ {"id": "e10c18", "subj": "m1", "unit": "삼각함수", "exam": "2026년 10월 학평", "no": 18, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e10/c-18.png"},
+ {"id": "e10c19", "subj": "m2", "unit": "미분", "exam": "2026년 10월 학평", "no": 19, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e10/c-19.png"},
+ {"id": "e10c20", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2026년 10월 학평", "no": 20, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e10/c-20.png"},
+ {"id": "e10c21", "subj": "m2", "unit": "적분", "exam": "2026년 10월 학평", "no": 21, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e10/c-21.png"},
+ {"id": "e10c22", "subj": "m1", "unit": "수열", "exam": "2026년 10월 학평", "no": 22, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e10/c-22.png"},
+ {"id": "e10prob23", "subj": "prob", "unit": "경우의 수", "exam": "2026년 10월 학평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/prob-23.png"},
+ {"id": "e10prob24", "subj": "prob", "unit": "통계", "exam": "2026년 10월 학평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/prob-24.png"},
+ {"id": "e10prob25", "subj": "prob", "unit": "경우의 수", "exam": "2026년 10월 학평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/prob-25.png"},
+ {"id": "e10prob26", "subj": "prob", "unit": "통계", "exam": "2026년 10월 학평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/prob-26.png"},
+ {"id": "e10prob27", "subj": "prob", "unit": "확률", "exam": "2026년 10월 학평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/prob-27.png"},
+ {"id": "e10prob28", "subj": "prob", "unit": "경우의 수", "exam": "2026년 10월 학평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/prob-28.png"},
+ {"id": "e10prob29", "subj": "prob", "unit": "통계", "exam": "2026년 10월 학평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e10/prob-29.png"},
+ {"id": "e10prob30", "subj": "prob", "unit": "확률", "exam": "2026년 10월 학평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e10/prob-30.png"},
+ {"id": "e10calc23", "subj": "calc", "unit": "미분법", "exam": "2026년 10월 학평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/calc-23.png"},
+ {"id": "e10calc24", "subj": "calc", "unit": "적분법", "exam": "2026년 10월 학평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/calc-24.png"},
+ {"id": "e10calc25", "subj": "calc", "unit": "수열의 극한", "exam": "2026년 10월 학평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/calc-25.png"},
+ {"id": "e10calc26", "subj": "calc", "unit": "적분법", "exam": "2026년 10월 학평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/calc-26.png"},
+ {"id": "e10calc27", "subj": "calc", "unit": "미분법", "exam": "2026년 10월 학평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/calc-27.png"},
+ {"id": "e10calc28", "subj": "calc", "unit": "미분법", "exam": "2026년 10월 학평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/calc-28.png"},
+ {"id": "e10calc29", "subj": "calc", "unit": "수열의 극한", "exam": "2026년 10월 학평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e10/calc-29.png"},
+ {"id": "e10calc30", "subj": "calc", "unit": "적분법", "exam": "2026년 10월 학평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e10/calc-30.png"},
+ {"id": "e10geo23", "subj": "geo", "unit": "평면벡터", "exam": "2026년 10월 학평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/geo-23.png"},
+ {"id": "e10geo24", "subj": "geo", "unit": "이차곡선", "exam": "2026년 10월 학평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/geo-24.png"},
+ {"id": "e10geo25", "subj": "geo", "unit": "공간도형과 공간좌표", "exam": "2026년 10월 학평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/geo-25.png"},
+ {"id": "e10geo26", "subj": "geo", "unit": "이차곡선", "exam": "2026년 10월 학평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/geo-26.png"},
+ {"id": "e10geo27", "subj": "geo", "unit": "공간도형과 공간좌표", "exam": "2026년 10월 학평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/geo-27.png"},
+ {"id": "e10geo28", "subj": "geo", "unit": "이차곡선", "exam": "2026년 10월 학평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e10/geo-28.png"},
+ {"id": "e10geo29", "subj": "geo", "unit": "공간도형과 공간좌표", "exam": "2026년 10월 학평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e10/geo-29.png"},
+ {"id": "e10geo30", "subj": "geo", "unit": "평면벡터", "exam": "2026년 10월 학평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e10/geo-30.png"},
+ {"id": "e9c01", "subj": "m1", "unit": "지수와 로그", "exam": "2027학년도 9월 모평", "no": 1, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/e9/c-01.png"},
+ {"id": "e9c02", "subj": "m2", "unit": "미분", "exam": "2027학년도 9월 모평", "no": 2, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e9/c-02.png"},
+ {"id": "e9c03", "subj": "m1", "unit": "수열", "exam": "2027학년도 9월 모평", "no": 3, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/e9/c-03.png"},
+ {"id": "e9c04", "subj": "m2", "unit": "함수의 극한과 연속", "exam": "2027학년도 9월 모평", "no": 4, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/e9/c-04.png"},
+ {"id": "e9c05", "subj": "m2", "unit": "적분", "exam": "2027학년도 9월 모평", "no": 5, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/e9/c-05.png"},
+ {"id": "e9c06", "subj": "m1", "unit": "삼각함수", "exam": "2027학년도 9월 모평", "no": 6, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/e9/c-06.png"},
+ {"id": "e9c07", "subj": "m2", "unit": "미분", "exam": "2027학년도 9월 모평", "no": 7, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/e9/c-07.png"},
+ {"id": "e9c08", "subj": "m1", "unit": "수열", "exam": "2027학년도 9월 모평", "no": 8, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e9/c-08.png"},
+ {"id": "e9c09", "subj": "m2", "unit": "미분", "exam": "2027학년도 9월 모평", "no": 9, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/e9/c-09.png"},
+ {"id": "e9c10", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2027학년도 9월 모평", "no": 10, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e9/c-10.png"},
+ {"id": "e9c11", "subj": "m2", "unit": "적분", "exam": "2027학년도 9월 모평", "no": 11, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e9/c-11.png"},
+ {"id": "e9c12", "subj": "m1", "unit": "삼각함수", "exam": "2027학년도 9월 모평", "no": 12, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/e9/c-12.png"},
+ {"id": "e9c13", "subj": "m2", "unit": "적분", "exam": "2027학년도 9월 모평", "no": 13, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/e9/c-13.png"},
+ {"id": "e9c14", "subj": "m1", "unit": "수열", "exam": "2027학년도 9월 모평", "no": 14, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/e9/c-14.png"},
+ {"id": "e9c15", "subj": "m2", "unit": "함수의 극한과 연속", "exam": "2027학년도 9월 모평", "no": 15, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/e9/c-15.png"},
+ {"id": "e9c16", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2027학년도 9월 모평", "no": 16, "pts": 3, "text": "", "choices": null, "answer": "6", "img": "q/e9/c-16.png"},
+ {"id": "e9c17", "subj": "m2", "unit": "적분", "exam": "2027학년도 9월 모평", "no": 17, "pts": 3, "text": "", "choices": null, "answer": "11", "img": "q/e9/c-17.png"},
+ {"id": "e9c18", "subj": "m1", "unit": "수열", "exam": "2027학년도 9월 모평", "no": 18, "pts": 3, "text": "", "choices": null, "answer": "38", "img": "q/e9/c-18.png"},
+ {"id": "e9c19", "subj": "m2", "unit": "미분", "exam": "2027학년도 9월 모평", "no": 19, "pts": 3, "text": "", "choices": null, "answer": "15", "img": "q/e9/c-19.png"},
+ {"id": "e9c20", "subj": "m1", "unit": "삼각함수", "exam": "2027학년도 9월 모평", "no": 20, "pts": 4, "text": "", "choices": null, "answer": "17", "img": "q/e9/c-20.png"},
+ {"id": "e9c21", "subj": "m2", "unit": "미분", "exam": "2027학년도 9월 모평", "no": 21, "pts": 4, "text": "", "choices": null, "answer": "12", "img": "q/e9/c-21.png"},
+ {"id": "e9c22", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2027학년도 9월 모평", "no": 22, "pts": 4, "text": "", "choices": null, "answer": "97", "img": "q/e9/c-22.png"},
+ {"id": "e9prob23", "subj": "prob", "unit": "경우의 수", "exam": "2027학년도 9월 모평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/e9/prob-23.png"},
+ {"id": "e9prob24", "subj": "prob", "unit": "확률", "exam": "2027학년도 9월 모평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/e9/prob-24.png"},
+ {"id": "e9prob25", "subj": "prob", "unit": "경우의 수", "exam": "2027학년도 9월 모평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/e9/prob-25.png"},
+ {"id": "e9prob26", "subj": "prob", "unit": "확률", "exam": "2027학년도 9월 모평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/e9/prob-26.png"},
+ {"id": "e9prob27", "subj": "prob", "unit": "통계", "exam": "2027학년도 9월 모평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e9/prob-27.png"},
+ {"id": "e9prob28", "subj": "prob", "unit": "확률", "exam": "2027학년도 9월 모평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/e9/prob-28.png"},
+ {"id": "e9prob29", "subj": "prob", "unit": "경우의 수", "exam": "2027학년도 9월 모평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "190", "img": "q/e9/prob-29.png"},
+ {"id": "e9prob30", "subj": "prob", "unit": "통계", "exam": "2027학년도 9월 모평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "170", "img": "q/e9/prob-30.png"},
+ {"id": "e9calc23", "subj": "calc", "unit": "미분법", "exam": "2027학년도 9월 모평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/e9/calc-23.png"},
+ {"id": "e9calc24", "subj": "calc", "unit": "적분법", "exam": "2027학년도 9월 모평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/e9/calc-24.png"},
+ {"id": "e9calc25", "subj": "calc", "unit": "수열의 극한", "exam": "2027학년도 9월 모평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e9/calc-25.png"},
+ {"id": "e9calc26", "subj": "calc", "unit": "적분법", "exam": "2027학년도 9월 모평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/e9/calc-26.png"},
+ {"id": "e9calc27", "subj": "calc", "unit": "미분법", "exam": "2027학년도 9월 모평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/e9/calc-27.png"},
+ {"id": "e9calc28", "subj": "calc", "unit": "미분법", "exam": "2027학년도 9월 모평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/e9/calc-28.png"},
+ {"id": "e9calc29", "subj": "calc", "unit": "수열의 극한", "exam": "2027학년도 9월 모평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "81", "img": "q/e9/calc-29.png"},
+ {"id": "e9calc30", "subj": "calc", "unit": "적분법", "exam": "2027학년도 9월 모평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "49", "img": "q/e9/calc-30.png"},
+ {"id": "e9geo23", "subj": "geo", "unit": "평면벡터", "exam": "2027학년도 9월 모평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/e9/geo-23.png"},
+ {"id": "e9geo24", "subj": "geo", "unit": "공간도형과 공간좌표", "exam": "2027학년도 9월 모평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/e9/geo-24.png"},
+ {"id": "e9geo25", "subj": "geo", "unit": "이차곡선", "exam": "2027학년도 9월 모평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/e9/geo-25.png"},
+ {"id": "e9geo26", "subj": "geo", "unit": "공간도형과 공간좌표", "exam": "2027학년도 9월 모평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/e9/geo-26.png"},
+ {"id": "e9geo27", "subj": "geo", "unit": "이차곡선", "exam": "2027학년도 9월 모평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e9/geo-27.png"},
+ {"id": "e9geo28", "subj": "geo", "unit": "공간도형과 공간좌표", "exam": "2027학년도 9월 모평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/e9/geo-28.png"},
+ {"id": "e9geo29", "subj": "geo", "unit": "이차곡선", "exam": "2027학년도 9월 모평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "60", "img": "q/e9/geo-29.png"},
+ {"id": "e9geo30", "subj": "geo", "unit": "평면벡터", "exam": "2027학년도 9월 모평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "457", "img": "q/e9/geo-30.png"},
+ {"id": "e7c01", "subj": "m1", "unit": "지수와 로그", "exam": "2026년 7월 학평", "no": 1, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/c-01.png"},
+ {"id": "e7c02", "subj": "m2", "unit": "미분", "exam": "2026년 7월 학평", "no": 2, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/c-02.png"},
+ {"id": "e7c03", "subj": "m1", "unit": "수열", "exam": "2026년 7월 학평", "no": 3, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/c-03.png"},
+ {"id": "e7c04", "subj": "m2", "unit": "함수의 극한과 연속", "exam": "2026년 7월 학평", "no": 4, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/c-04.png"},
+ {"id": "e7c05", "subj": "m2", "unit": "미분", "exam": "2026년 7월 학평", "no": 5, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/c-05.png"},
+ {"id": "e7c06", "subj": "m1", "unit": "지수와 로그", "exam": "2026년 7월 학평", "no": 6, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/c-06.png"},
+ {"id": "e7c07", "subj": "m2", "unit": "적분", "exam": "2026년 7월 학평", "no": 7, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/c-07.png"},
+ {"id": "e7c08", "subj": "m1", "unit": "삼각함수", "exam": "2026년 7월 학평", "no": 8, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/c-08.png"},
+ {"id": "e7c09", "subj": "m2", "unit": "미분", "exam": "2026년 7월 학평", "no": 9, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/c-09.png"},
+ {"id": "e7c10", "subj": "m1", "unit": "삼각함수", "exam": "2026년 7월 학평", "no": 10, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/c-10.png"},
+ {"id": "e7c11", "subj": "m2", "unit": "적분", "exam": "2026년 7월 학평", "no": 11, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/c-11.png"},
+ {"id": "e7c12", "subj": "m1", "unit": "수열", "exam": "2026년 7월 학평", "no": 12, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/c-12.png"},
+ {"id": "e7c13", "subj": "m2", "unit": "적분", "exam": "2026년 7월 학평", "no": 13, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/c-13.png"},
+ {"id": "e7c14", "subj": "m1", "unit": "삼각함수", "exam": "2026년 7월 학평", "no": 14, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/c-14.png"},
+ {"id": "e7c15", "subj": "m2", "unit": "미분", "exam": "2026년 7월 학평", "no": 15, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/c-15.png"},
+ {"id": "e7c16", "subj": "m1", "unit": "수열", "exam": "2026년 7월 학평", "no": 16, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e7/c-16.png"},
+ {"id": "e7c17", "subj": "m2", "unit": "적분", "exam": "2026년 7월 학평", "no": 17, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e7/c-17.png"},
+ {"id": "e7c18", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2026년 7월 학평", "no": 18, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e7/c-18.png"},
+ {"id": "e7c19", "subj": "m2", "unit": "미분", "exam": "2026년 7월 학평", "no": 19, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e7/c-19.png"},
+ {"id": "e7c20", "subj": "m1", "unit": "수열", "exam": "2026년 7월 학평", "no": 20, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e7/c-20.png"},
+ {"id": "e7c21", "subj": "m2", "unit": "함수의 극한과 연속", "exam": "2026년 7월 학평", "no": 21, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e7/c-21.png"},
+ {"id": "e7c22", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2026년 7월 학평", "no": 22, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e7/c-22.png"},
+ {"id": "e7prob23", "subj": "prob", "unit": "확률", "exam": "2026년 7월 학평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/prob-23.png"},
+ {"id": "e7prob24", "subj": "prob", "unit": "경우의 수", "exam": "2026년 7월 학평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/prob-24.png"},
+ {"id": "e7prob25", "subj": "prob", "unit": "확률", "exam": "2026년 7월 학평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/prob-25.png"},
+ {"id": "e7prob26", "subj": "prob", "unit": "통계", "exam": "2026년 7월 학평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/prob-26.png"},
+ {"id": "e7prob27", "subj": "prob", "unit": "경우의 수", "exam": "2026년 7월 학평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/prob-27.png"},
+ {"id": "e7prob28", "subj": "prob", "unit": "경우의 수", "exam": "2026년 7월 학평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/prob-28.png"},
+ {"id": "e7prob29", "subj": "prob", "unit": "통계", "exam": "2026년 7월 학평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e7/prob-29.png"},
+ {"id": "e7prob30", "subj": "prob", "unit": "확률", "exam": "2026년 7월 학평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e7/prob-30.png"},
+ {"id": "e7calc23", "subj": "calc", "unit": "미분법", "exam": "2026년 7월 학평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/calc-23.png"},
+ {"id": "e7calc24", "subj": "calc", "unit": "미분법", "exam": "2026년 7월 학평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/calc-24.png"},
+ {"id": "e7calc25", "subj": "calc", "unit": "수열의 극한", "exam": "2026년 7월 학평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/calc-25.png"},
+ {"id": "e7calc26", "subj": "calc", "unit": "적분법", "exam": "2026년 7월 학평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/calc-26.png"},
+ {"id": "e7calc27", "subj": "calc", "unit": "미분법", "exam": "2026년 7월 학평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/calc-27.png"},
+ {"id": "e7calc28", "subj": "calc", "unit": "적분법", "exam": "2026년 7월 학평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/calc-28.png"},
+ {"id": "e7calc29", "subj": "calc", "unit": "수열의 극한", "exam": "2026년 7월 학평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e7/calc-29.png"},
+ {"id": "e7calc30", "subj": "calc", "unit": "미분법", "exam": "2026년 7월 학평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e7/calc-30.png"},
+ {"id": "e7geo23", "subj": "geo", "unit": "평면벡터", "exam": "2026년 7월 학평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/geo-23.png"},
+ {"id": "e7geo24", "subj": "geo", "unit": "이차곡선", "exam": "2026년 7월 학평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/geo-24.png"},
+ {"id": "e7geo25", "subj": "geo", "unit": "평면벡터", "exam": "2026년 7월 학평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/geo-25.png"},
+ {"id": "e7geo26", "subj": "geo", "unit": "이차곡선", "exam": "2026년 7월 학평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/geo-26.png"},
+ {"id": "e7geo27", "subj": "geo", "unit": "공간도형과 공간좌표", "exam": "2026년 7월 학평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/geo-27.png"},
+ {"id": "e7geo28", "subj": "geo", "unit": "평면벡터", "exam": "2026년 7월 학평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e7/geo-28.png"},
+ {"id": "e7geo29", "subj": "geo", "unit": "이차곡선", "exam": "2026년 7월 학평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e7/geo-29.png"},
+ {"id": "e7geo30", "subj": "geo", "unit": "공간도형과 공간좌표", "exam": "2026년 7월 학평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e7/geo-30.png"},
+ {"id": "e6c01", "subj": "m1", "unit": "지수와 로그", "exam": "2027학년도 6월 모평", "no": 1, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/e6/c-01.png"},
+ {"id": "e6c02", "subj": "m2", "unit": "미분", "exam": "2027학년도 6월 모평", "no": 2, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/e6/c-02.png"},
+ {"id": "e6c03", "subj": "m1", "unit": "수열", "exam": "2027학년도 6월 모평", "no": 3, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/e6/c-03.png"},
+ {"id": "e6c04", "subj": "m2", "unit": "함수의 극한과 연속", "exam": "2027학년도 6월 모평", "no": 4, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e6/c-04.png"},
+ {"id": "e6c05", "subj": "m2", "unit": "미분", "exam": "2027학년도 6월 모평", "no": 5, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/e6/c-05.png"},
+ {"id": "e6c06", "subj": "m1", "unit": "삼각함수", "exam": "2027학년도 6월 모평", "no": 6, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/e6/c-06.png"},
+ {"id": "e6c07", "subj": "m2", "unit": "미분", "exam": "2027학년도 6월 모평", "no": 7, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/e6/c-07.png"},
+ {"id": "e6c08", "subj": "m1", "unit": "삼각함수", "exam": "2027학년도 6월 모평", "no": 8, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/e6/c-08.png"},
+ {"id": "e6c09", "subj": "m2", "unit": "적분", "exam": "2027학년도 6월 모평", "no": 9, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e6/c-09.png"},
+ {"id": "e6c10", "subj": "m1", "unit": "지수와 로그", "exam": "2027학년도 6월 모평", "no": 10, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e6/c-10.png"},
+ {"id": "e6c11", "subj": "m2", "unit": "함수의 극한과 연속", "exam": "2027학년도 6월 모평", "no": 11, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/e6/c-11.png"},
+ {"id": "e6c12", "subj": "m1", "unit": "수열", "exam": "2027학년도 6월 모평", "no": 12, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/e6/c-12.png"},
+ {"id": "e6c13", "subj": "m2", "unit": "적분", "exam": "2027학년도 6월 모평", "no": 13, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/e6/c-13.png"},
+ {"id": "e6c14", "subj": "m1", "unit": "삼각함수", "exam": "2027학년도 6월 모평", "no": 14, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e6/c-14.png"},
+ {"id": "e6c15", "subj": "m2", "unit": "적분", "exam": "2027학년도 6월 모평", "no": 15, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/e6/c-15.png"},
+ {"id": "e6c16", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2027학년도 6월 모평", "no": 16, "pts": 3, "text": "", "choices": null, "answer": "2", "img": "q/e6/c-16.png"},
+ {"id": "e6c17", "subj": "m2", "unit": "적분", "exam": "2027학년도 6월 모평", "no": 17, "pts": 3, "text": "", "choices": null, "answer": "10", "img": "q/e6/c-17.png"},
+ {"id": "e6c18", "subj": "m1", "unit": "수열", "exam": "2027학년도 6월 모평", "no": 18, "pts": 3, "text": "", "choices": null, "answer": "15", "img": "q/e6/c-18.png"},
+ {"id": "e6c19", "subj": "m2", "unit": "미분", "exam": "2027학년도 6월 모평", "no": 19, "pts": 3, "text": "", "choices": null, "answer": "9", "img": "q/e6/c-19.png"},
+ {"id": "e6c20", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2027학년도 6월 모평", "no": 20, "pts": 4, "text": "", "choices": null, "answer": "48", "img": "q/e6/c-20.png"},
+ {"id": "e6c21", "subj": "m2", "unit": "미분", "exam": "2027학년도 6월 모평", "no": 21, "pts": 4, "text": "", "choices": null, "answer": "11", "img": "q/e6/c-21.png"},
+ {"id": "e6c22", "subj": "m1", "unit": "수열", "exam": "2027학년도 6월 모평", "no": 22, "pts": 4, "text": "", "choices": null, "answer": "32", "img": "q/e6/c-22.png"},
+ {"id": "e6prob23", "subj": "prob", "unit": "경우의 수", "exam": "2027학년도 6월 모평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e6/prob-23.png"},
+ {"id": "e6prob24", "subj": "prob", "unit": "확률", "exam": "2027학년도 6월 모평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/e6/prob-24.png"},
+ {"id": "e6prob25", "subj": "prob", "unit": "경우의 수", "exam": "2027학년도 6월 모평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/e6/prob-25.png"},
+ {"id": "e6prob26", "subj": "prob", "unit": "확률", "exam": "2027학년도 6월 모평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/e6/prob-26.png"},
+ {"id": "e6prob27", "subj": "prob", "unit": "경우의 수", "exam": "2027학년도 6월 모평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/e6/prob-27.png"},
+ {"id": "e6prob28", "subj": "prob", "unit": "확률", "exam": "2027학년도 6월 모평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e6/prob-28.png"},
+ {"id": "e6prob29", "subj": "prob", "unit": "확률", "exam": "2027학년도 6월 모평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "98", "img": "q/e6/prob-29.png"},
+ {"id": "e6prob30", "subj": "prob", "unit": "경우의 수", "exam": "2027학년도 6월 모평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "780", "img": "q/e6/prob-30.png"},
+ {"id": "e6calc23", "subj": "calc", "unit": "수열의 극한", "exam": "2027학년도 6월 모평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/e6/calc-23.png"},
+ {"id": "e6calc24", "subj": "calc", "unit": "미분법", "exam": "2027학년도 6월 모평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e6/calc-24.png"},
+ {"id": "e6calc25", "subj": "calc", "unit": "수열의 극한", "exam": "2027학년도 6월 모평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/e6/calc-25.png"},
+ {"id": "e6calc26", "subj": "calc", "unit": "미분법", "exam": "2027학년도 6월 모평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/e6/calc-26.png"},
+ {"id": "e6calc27", "subj": "calc", "unit": "미분법", "exam": "2027학년도 6월 모평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/e6/calc-27.png"},
+ {"id": "e6calc28", "subj": "calc", "unit": "미분법", "exam": "2027학년도 6월 모평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e6/calc-28.png"},
+ {"id": "e6calc29", "subj": "calc", "unit": "수열의 극한", "exam": "2027학년도 6월 모평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "54", "img": "q/e6/calc-29.png"},
+ {"id": "e6calc30", "subj": "calc", "unit": "미분법", "exam": "2027학년도 6월 모평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "20", "img": "q/e6/calc-30.png"},
+ {"id": "e6geo23", "subj": "geo", "unit": "평면벡터", "exam": "2027학년도 6월 모평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "5", "img": "q/e6/geo-23.png"},
+ {"id": "e6geo24", "subj": "geo", "unit": "이차곡선", "exam": "2027학년도 6월 모평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e6/geo-24.png"},
+ {"id": "e6geo25", "subj": "geo", "unit": "평면벡터", "exam": "2027학년도 6월 모평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "3", "img": "q/e6/geo-25.png"},
+ {"id": "e6geo26", "subj": "geo", "unit": "이차곡선", "exam": "2027학년도 6월 모평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "1", "img": "q/e6/geo-26.png"},
+ {"id": "e6geo27", "subj": "geo", "unit": "평면벡터", "exam": "2027학년도 6월 모평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "2", "img": "q/e6/geo-27.png"},
+ {"id": "e6geo28", "subj": "geo", "unit": "이차곡선", "exam": "2027학년도 6월 모평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "4", "img": "q/e6/geo-28.png"},
+ {"id": "e6geo29", "subj": "geo", "unit": "이차곡선", "exam": "2027학년도 6월 모평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "14", "img": "q/e6/geo-29.png"},
+ {"id": "e6geo30", "subj": "geo", "unit": "평면벡터", "exam": "2027학년도 6월 모평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "29", "img": "q/e6/geo-30.png"},
+ {"id": "e5c01", "subj": "m1", "unit": "지수와 로그", "exam": "2026년 5월 학평", "no": 1, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/c-01.png"},
+ {"id": "e5c02", "subj": "m2", "unit": "미분", "exam": "2026년 5월 학평", "no": 2, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/c-02.png"},
+ {"id": "e5c03", "subj": "m2", "unit": "적분", "exam": "2026년 5월 학평", "no": 3, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/c-03.png"},
+ {"id": "e5c04", "subj": "m2", "unit": "함수의 극한과 연속", "exam": "2026년 5월 학평", "no": 4, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/c-04.png"},
+ {"id": "e5c05", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2026년 5월 학평", "no": 5, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/c-05.png"},
+ {"id": "e5c06", "subj": "m1", "unit": "삼각함수", "exam": "2026년 5월 학평", "no": 6, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/c-06.png"},
+ {"id": "e5c07", "subj": "m2", "unit": "적분", "exam": "2026년 5월 학평", "no": 7, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/c-07.png"},
+ {"id": "e5c08", "subj": "m1", "unit": "수열", "exam": "2026년 5월 학평", "no": 8, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/c-08.png"},
+ {"id": "e5c09", "subj": "m2", "unit": "미분", "exam": "2026년 5월 학평", "no": 9, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/c-09.png"},
+ {"id": "e5c10", "subj": "m1", "unit": "삼각함수", "exam": "2026년 5월 학평", "no": 10, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/c-10.png"},
+ {"id": "e5c11", "subj": "m1", "unit": "수열", "exam": "2026년 5월 학평", "no": 11, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/c-11.png"},
+ {"id": "e5c12", "subj": "m2", "unit": "적분", "exam": "2026년 5월 학평", "no": 12, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/c-12.png"},
+ {"id": "e5c13", "subj": "m2", "unit": "미분", "exam": "2026년 5월 학평", "no": 13, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/c-13.png"},
+ {"id": "e5c14", "subj": "m1", "unit": "삼각함수", "exam": "2026년 5월 학평", "no": 14, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/c-14.png"},
+ {"id": "e5c15", "subj": "m2", "unit": "적분", "exam": "2026년 5월 학평", "no": 15, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/c-15.png"},
+ {"id": "e5c16", "subj": "m1", "unit": "삼각함수", "exam": "2026년 5월 학평", "no": 16, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e5/c-16.png"},
+ {"id": "e5c17", "subj": "m1", "unit": "수열", "exam": "2026년 5월 학평", "no": 17, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e5/c-17.png"},
+ {"id": "e5c18", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2026년 5월 학평", "no": 18, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e5/c-18.png"},
+ {"id": "e5c19", "subj": "m2", "unit": "미분", "exam": "2026년 5월 학평", "no": 19, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e5/c-19.png"},
+ {"id": "e5c20", "subj": "m1", "unit": "수열", "exam": "2026년 5월 학평", "no": 20, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e5/c-20.png"},
+ {"id": "e5c21", "subj": "m2", "unit": "미분", "exam": "2026년 5월 학평", "no": 21, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e5/c-21.png"},
+ {"id": "e5c22", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2026년 5월 학평", "no": 22, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e5/c-22.png"},
+ {"id": "e5prob23", "subj": "prob", "unit": "경우의 수", "exam": "2026년 5월 학평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/prob-23.png"},
+ {"id": "e5prob24", "subj": "prob", "unit": "확률", "exam": "2026년 5월 학평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/prob-24.png"},
+ {"id": "e5prob25", "subj": "prob", "unit": "경우의 수", "exam": "2026년 5월 학평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/prob-25.png"},
+ {"id": "e5prob26", "subj": "prob", "unit": "경우의 수", "exam": "2026년 5월 학평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/prob-26.png"},
+ {"id": "e5prob27", "subj": "prob", "unit": "경우의 수", "exam": "2026년 5월 학평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/prob-27.png"},
+ {"id": "e5prob28", "subj": "prob", "unit": "확률", "exam": "2026년 5월 학평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/prob-28.png"},
+ {"id": "e5prob29", "subj": "prob", "unit": "경우의 수", "exam": "2026년 5월 학평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e5/prob-29.png"},
+ {"id": "e5prob30", "subj": "prob", "unit": "경우의 수", "exam": "2026년 5월 학평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e5/prob-30.png"},
+ {"id": "e5calc23", "subj": "calc", "unit": "미분법", "exam": "2026년 5월 학평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/calc-23.png"},
+ {"id": "e5calc24", "subj": "calc", "unit": "수열의 극한", "exam": "2026년 5월 학평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/calc-24.png"},
+ {"id": "e5calc25", "subj": "calc", "unit": "미분법", "exam": "2026년 5월 학평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/calc-25.png"},
+ {"id": "e5calc26", "subj": "calc", "unit": "수열의 극한", "exam": "2026년 5월 학평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/calc-26.png"},
+ {"id": "e5calc27", "subj": "calc", "unit": "미분법", "exam": "2026년 5월 학평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/calc-27.png"},
+ {"id": "e5calc28", "subj": "calc", "unit": "수열의 극한", "exam": "2026년 5월 학평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/calc-28.png"},
+ {"id": "e5calc29", "subj": "calc", "unit": "미분법", "exam": "2026년 5월 학평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e5/calc-29.png"},
+ {"id": "e5calc30", "subj": "calc", "unit": "미분법", "exam": "2026년 5월 학평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e5/calc-30.png"},
+ {"id": "e5geo23", "subj": "geo", "unit": "이차곡선", "exam": "2026년 5월 학평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/geo-23.png"},
+ {"id": "e5geo24", "subj": "geo", "unit": "평면벡터", "exam": "2026년 5월 학평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/geo-24.png"},
+ {"id": "e5geo25", "subj": "geo", "unit": "이차곡선", "exam": "2026년 5월 학평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/geo-25.png"},
+ {"id": "e5geo26", "subj": "geo", "unit": "이차곡선", "exam": "2026년 5월 학평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/geo-26.png"},
+ {"id": "e5geo27", "subj": "geo", "unit": "이차곡선", "exam": "2026년 5월 학평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/geo-27.png"},
+ {"id": "e5geo28", "subj": "geo", "unit": "이차곡선", "exam": "2026년 5월 학평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e5/geo-28.png"},
+ {"id": "e5geo29", "subj": "geo", "unit": "평면벡터", "exam": "2026년 5월 학평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e5/geo-29.png"},
+ {"id": "e5geo30", "subj": "geo", "unit": "이차곡선", "exam": "2026년 5월 학평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e5/geo-30.png"},
+ {"id": "e3c01", "subj": "m1", "unit": "지수와 로그", "exam": "2026년 3월 학평", "no": 1, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/c-01.png"},
+ {"id": "e3c02", "subj": "m2", "unit": "미분", "exam": "2026년 3월 학평", "no": 2, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/c-02.png"},
+ {"id": "e3c03", "subj": "m1", "unit": "수열", "exam": "2026년 3월 학평", "no": 3, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/c-03.png"},
+ {"id": "e3c04", "subj": "m2", "unit": "함수의 극한과 연속", "exam": "2026년 3월 학평", "no": 4, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/c-04.png"},
+ {"id": "e3c05", "subj": "m2", "unit": "미분", "exam": "2026년 3월 학평", "no": 5, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/c-05.png"},
+ {"id": "e3c06", "subj": "m1", "unit": "지수와 로그", "exam": "2026년 3월 학평", "no": 6, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/c-06.png"},
+ {"id": "e3c07", "subj": "m2", "unit": "적분", "exam": "2026년 3월 학평", "no": 7, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/c-07.png"},
+ {"id": "e3c08", "subj": "m1", "unit": "삼각함수", "exam": "2026년 3월 학평", "no": 8, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/c-08.png"},
+ {"id": "e3c09", "subj": "m2", "unit": "미분", "exam": "2026년 3월 학평", "no": 9, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/c-09.png"},
+ {"id": "e3c10", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2026년 3월 학평", "no": 10, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/c-10.png"},
+ {"id": "e3c11", "subj": "m2", "unit": "적분", "exam": "2026년 3월 학평", "no": 11, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/c-11.png"},
+ {"id": "e3c12", "subj": "m1", "unit": "수열", "exam": "2026년 3월 학평", "no": 12, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/c-12.png"},
+ {"id": "e3c13", "subj": "m2", "unit": "적분", "exam": "2026년 3월 학평", "no": 13, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/c-13.png"},
+ {"id": "e3c14", "subj": "m1", "unit": "삼각함수", "exam": "2026년 3월 학평", "no": 14, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/c-14.png"},
+ {"id": "e3c15", "subj": "m2", "unit": "미분", "exam": "2026년 3월 학평", "no": 15, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/c-15.png"},
+ {"id": "e3c16", "subj": "m1", "unit": "수열", "exam": "2026년 3월 학평", "no": 16, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e3/c-16.png"},
+ {"id": "e3c17", "subj": "m2", "unit": "적분", "exam": "2026년 3월 학평", "no": 17, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e3/c-17.png"},
+ {"id": "e3c18", "subj": "m1", "unit": "삼각함수", "exam": "2026년 3월 학평", "no": 18, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e3/c-18.png"},
+ {"id": "e3c19", "subj": "m2", "unit": "미분", "exam": "2026년 3월 학평", "no": 19, "pts": 3, "text": "", "choices": null, "answer": "", "img": "q/e3/c-19.png"},
+ {"id": "e3c20", "subj": "m1", "unit": "수열", "exam": "2026년 3월 학평", "no": 20, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e3/c-20.png"},
+ {"id": "e3c21", "subj": "m2", "unit": "적분", "exam": "2026년 3월 학평", "no": 21, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e3/c-21.png"},
+ {"id": "e3c22", "subj": "m1", "unit": "지수함수와 로그함수", "exam": "2026년 3월 학평", "no": 22, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e3/c-22.png"},
+ {"id": "e3prob23", "subj": "prob", "unit": "경우의 수", "exam": "2026년 3월 학평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/prob-23.png"},
+ {"id": "e3prob24", "subj": "prob", "unit": "경우의 수", "exam": "2026년 3월 학평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/prob-24.png"},
+ {"id": "e3prob25", "subj": "prob", "unit": "경우의 수", "exam": "2026년 3월 학평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/prob-25.png"},
+ {"id": "e3prob26", "subj": "prob", "unit": "경우의 수", "exam": "2026년 3월 학평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/prob-26.png"},
+ {"id": "e3prob27", "subj": "prob", "unit": "경우의 수", "exam": "2026년 3월 학평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/prob-27.png"},
+ {"id": "e3prob28", "subj": "prob", "unit": "경우의 수", "exam": "2026년 3월 학평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/prob-28.png"},
+ {"id": "e3prob29", "subj": "prob", "unit": "경우의 수", "exam": "2026년 3월 학평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e3/prob-29.png"},
+ {"id": "e3prob30", "subj": "prob", "unit": "경우의 수", "exam": "2026년 3월 학평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e3/prob-30.png"},
+ {"id": "e3calc23", "subj": "calc", "unit": "수열의 극한", "exam": "2026년 3월 학평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/calc-23.png"},
+ {"id": "e3calc24", "subj": "calc", "unit": "수열의 극한", "exam": "2026년 3월 학평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/calc-24.png"},
+ {"id": "e3calc25", "subj": "calc", "unit": "수열의 극한", "exam": "2026년 3월 학평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/calc-25.png"},
+ {"id": "e3calc26", "subj": "calc", "unit": "수열의 극한", "exam": "2026년 3월 학평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/calc-26.png"},
+ {"id": "e3calc27", "subj": "calc", "unit": "수열의 극한", "exam": "2026년 3월 학평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/calc-27.png"},
+ {"id": "e3calc28", "subj": "calc", "unit": "수열의 극한", "exam": "2026년 3월 학평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/calc-28.png"},
+ {"id": "e3calc29", "subj": "calc", "unit": "수열의 극한", "exam": "2026년 3월 학평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e3/calc-29.png"},
+ {"id": "e3calc30", "subj": "calc", "unit": "수열의 극한", "exam": "2026년 3월 학평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e3/calc-30.png"},
+ {"id": "e3geo23", "subj": "geo", "unit": "이차곡선", "exam": "2026년 3월 학평", "no": 23, "pts": 2, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/geo-23.png"},
+ {"id": "e3geo24", "subj": "geo", "unit": "이차곡선", "exam": "2026년 3월 학평", "no": 24, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/geo-24.png"},
+ {"id": "e3geo25", "subj": "geo", "unit": "이차곡선", "exam": "2026년 3월 학평", "no": 25, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/geo-25.png"},
+ {"id": "e3geo26", "subj": "geo", "unit": "이차곡선", "exam": "2026년 3월 학평", "no": 26, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/geo-26.png"},
+ {"id": "e3geo27", "subj": "geo", "unit": "이차곡선", "exam": "2026년 3월 학평", "no": 27, "pts": 3, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/geo-27.png"},
+ {"id": "e3geo28", "subj": "geo", "unit": "이차곡선", "exam": "2026년 3월 학평", "no": 28, "pts": 4, "text": "", "choices": ["", "", "", "", ""], "answer": "", "img": "q/e3/geo-28.png"},
+ {"id": "e3geo29", "subj": "geo", "unit": "이차곡선", "exam": "2026년 3월 학평", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e3/geo-29.png"},
+ {"id": "e3geo30", "subj": "geo", "unit": "이차곡선", "exam": "2026년 3월 학평", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "", "img": "q/e3/geo-30.png"}
+];
+const PENS=[['#1a1a1a','검정'],['#e03131','빨강'],['#1c7ed6','파랑']];
+const MATHB=[['a/b','\\frac{}{}'],['√','\\sqrt{}'],['x²','^{2}'],['xₙ','_{n}'],['∫','\\int_{}^{}'],['lim','\\lim_{x\\to }'],['Σ','\\sum_{k=1}^{n}'],['π','\\pi'],['θ','\\theta'],['≤','\\le'],['≥','\\ge'],['≠','\\ne'],['∞','\\infty'],['→','\\to']];
+const REASONS=['계산 실수','개념 부족','공식 기억 안 남','문제 해석 실수','조건 놓침','시간 부족','찍었음'];
+
+const CFG=window.OHDAP_CFG||{};let me=null;
+/* ───────── 저장 (이 브라우저에 보관) ───────── */
+const K={notes:'ohdap.v1.notes',custom:'ohdap.v1.custom',tries:'ohdap.v1.tries',ui:'ohdap.v1.ui'};
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+let onSaved=null;
+const save=(k,v)=>{onSaved&&onSaved(k);try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast('저장 공간이 부족해요. 사진을 줄이거나 오답노트를 백업한 뒤 정리해 주세요.');return false}};
+let notes=load(K.notes,{});      // pid → 오답 기록
+let custom=load(K.custom,[]);    // 선생님이 등록한 문제
+let tries=load(K.tries,{});      // pid → {ans, ok}
+let ui=Object.assign({tab:'unit',subj:'m1',unit:'',exam:'',part:'',fs:'',fr:'',fst:''},load(K.ui,{}));
+const allP=()=>[...BASE,...custom];
+const P=id=>allP().find(p=>p.id===id);
+// 나중에 등록된 정답을 이미 옮겨 적은 오답에도 반영
+for(const n of Object.values(notes)){const q=BASE.find(p=>p.id===n.pid);if(q&&q.answer&&!n.snap.answer)n.snap.answer=q.answer}
+
+/* ───────── 도구 ───────── */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const math=el=>{if(window.renderMathInElement)renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})};
+const today=()=>{const d=new Date();return d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')};
+const ansTxt=(p,a)=>p.choices?(MK[+a-1]?MK[+a-1]+' '+p.choices[+a-1]:a):a;
+const norm=s=>String(s).replace(/\s+/g,'').replace(/,/g,'');
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)}
+function persistUI(){save(K.ui,ui)}
+function count(){const n=Object.values(notes).filter(x=>!x.done).length;const c=$('nv-cnt');c.hidden=!n;c.textContent=n}
+
+/* 오답노트에 자동으로 옮겨 적기: 문제를 통째로 복사해 둔다 */
+function addNote(p,my,manual){
+  const now=today(),old=notes[p.id];
+  if(old){old.my=my??old.my;old.wrong=(old.wrong||1)+(manual?0:1);old.last=now;old.done=false}
+  else notes[p.id]={pid:p.id,snap:{subj:p.subj,unit:p.unit,exam:p.exam,no:p.no,pts:p.pts,text:p.text,choices:p.choices,answer:p.answer,img:p.img||''},
+    my:my??'',manual:!!manual,added:now,last:now,wrong:manual?0:1,reasons:[],memo:'',key:'',photos:[],retries:[],done:false};
+  save(K.notes,notes);count();
+}
+
+/* ───────── 문제 카드 ───────── */
+function qCard(p){
+  const s=SM[p.subj]||SUBJ[0],t=tries[p.id],inN=!!notes[p.id];
+  let ans='';
+  if(p.choices){
+    ans='<div class="choices">'+p.choices.map((c,i)=>{
+      const v=String(i+1);let cl='ch';
+      if(t){if(t.ok===null){if(v===t.ans)cl+=' sel'}else if(v===String(p.answer)&&t.ok)cl+=' right';else if(v===t.ans&&!t.ok)cl+=' wrong'}
+      return `<button class="${cl}" data-pick="${esc(p.id)}" data-v="${v}" aria-label="${i+1}번"><span>${MK[i]}</span><span>${esc(c)}</span></button>`}).join('')+'</div>';
+  }else{
+    ans=`<div class="short"><input id="sa-${esc(p.id)}" inputmode="decimal" placeholder="답 입력" value="${t?esc(t.ans):''}" aria-label="단답 입력"><button class="btn navy" data-short="${esc(p.id)}">채점</button></div>`;
+  }
+  let v='';
+  if(t&&t.ok===null)v=`<div class="verdict" style="background:var(--line2);color:var(--sub)">내 답 ${esc(ansTxt(p,t.ans))}을(를) 기록했어요. 이 시험은 정답이 아직 등록되지 않아 채점은 나중에 돼요. 헷갈렸다면 오답노트에 담아 두세요.</div>`;
+  else if(t)v=t.ok?`<div class="verdict ok">정답이에요!${inN?' 오답노트에도 담겨 있어요.':''}</div>`
+              :`<div class="verdict no">아쉽게 틀렸어요. 이 문제를 <a href="#notes" data-go="${esc(p.id)}">오답노트</a>에 자동으로 옮겨 적었어요. 아래에 풀이를 남겨 보세요.</div>`;
+  return `<article class="card" style="--c:${s.c}" id="q-${esc(p.id)}">
+   <div class="qtop"><span class="num">${esc(p.no??'')}</span><span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span><span class="pts">${esc(p.pts??'')}점</span></div>
+   <div class="qbody">${esc(p.text)}${p.img?`<img class="qimg" src="${esc(p.img)}" alt="${esc(p.exam)} ${esc(p.no)}번 문제" loading="lazy">`:''}</div>
+   ${ans}${v}
+   <div class="qfoot">
+     <button class="${inN?'in':'pri'}" data-add="${esc(p.id)}">${inN?'오답노트에 있음 · 보러 가기':'오답노트에 담기'}</button>
+     ${t?`<button data-reset="${esc(p.id)}">다시 풀기</button>`:''}
+   </div></article>`;
+}
+function grade(p,a){
+  if(!p.answer){tries[p.id]={ans:String(a),ok:null};save(K.tries,tries);rerenderCard(p.id);return}
+  const ok=norm(a)===norm(p.answer);
+  tries[p.id]={ans:String(a),ok};save(K.tries,tries);
+  if(!ok){addNote(p,String(a),false);toast('틀린 문제를 오답노트에 옮겨 적었어요')}
+  else if(notes[p.id]){/* 오답노트에 있는 문제를 맞힘 */}
+  rerenderCard(p.id);
+}
+function rerenderCard(id){const el=$('q-'+id),p=P(id);if(!el||!p)return;const w=document.createElement('div');w.innerHTML=qCard(p);const n=w.firstElementChild;el.replaceWith(n);math(n)}
+
+/* ───────── 화면: 기출문제 ───────── */
+function viewProblems(){
+  const ps=allP();
+  let h=`<h1>기출문제</h1><p class="lead">문제를 풀고 답을 고르면 바로 채점돼요. 틀린 문제는 오답노트에 자동으로 옮겨 적힙니다.</p>
+  <div class="tabs" role="tablist"><button data-tab="unit" class="${ui.tab==='unit'?'on':''}">과목별</button><button data-tab="exam" class="${ui.tab==='exam'?'on':''}">시험별</button></div>`;
+  let list=[],title='',col='var(--navy)';
+  if(ui.tab==='unit'){
+    h+='<div class="subjs">'+SUBJ.map(s=>`<button class="subj ${ui.subj===s.k?'on':''}" style="--c:${s.c}" data-subj="${s.k}"><span class="sym">${esc(s.sym)}</span><span><b>${esc(s.name)}</b><small>${ps.filter(p=>p.subj===s.k).length}문항${s.old?' · ~2027 수능':''}</small></span></button>`).join('')+'</div>';
+    const s=SM[ui.subj];col=s.c;
+    h+=`<div class="units" style="--c:${s.c}"><button class="chip ${!ui.unit?'on':''}" data-unit="">전체</button>`+s.units.map(u=>`<button class="chip ${ui.unit===u?'on':''}" data-unit="${esc(u)}">${esc(u)}</button>`).join('')+'</div>';
+    list=ps.filter(p=>p.subj===ui.subj&&(!ui.unit||p.unit===ui.unit));
+    title=`${s.name}${ui.unit?' · '+ui.unit:''} 기출문제 ${list.length}문항`;
+  }else{
+    const exams=[...new Set(ps.map(p=>p.exam))];
+    if(!exams.includes(ui.exam))ui.exam=exams[0]||'';
+    h+='<div class="exams">'+exams.map(e=>`<button class="exam ${ui.exam===e?'on':''}" data-exam="${esc(e)}"><b>${esc(e)}</b><small>${ps.filter(p=>p.exam===e).length}문항</small></button>`).join('')+'</div>';
+    const inEx=ps.filter(p=>p.exam===ui.exam),ord=SUBJ.map(s=>s.k);
+    const parts=[['','전체'],['common','공통'],...SUBJ.filter(s=>inEx.some(p=>p.subj===s.k&&p.no>22)).map(s=>[s.k,s.name])];
+    if(!parts.some(x=>x[0]===ui.part))ui.part='';
+    if(inEx.some(p=>p.no>22))h+='<div class="units">'+parts.map(([k,l])=>`<button class="chip ${ui.part===k?'on':''}" data-part="${k}">${esc(l)}${k==='common'?' 1~22':k?' 23~30':''}</button>`).join('')+'</div>';
+    list=inEx.filter(p=>!ui.part||(ui.part==='common'?p.no<=22:(p.no>22&&p.subj===ui.part))).sort((a,b)=>(a.no||0)-(b.no||0)||ord.indexOf(a.subj)-ord.indexOf(b.subj));
+    title=`${ui.exam} ${list.length}문항`;
+  }
+  h+=`<div class="head2" style="--c:${col}"><span>${esc(title)}</span></div>`;
+  h+=list.length?'<div class="list">'+list.map(qCard).join('')+'</div>':'<div class="empty"><b>아직 문제가 없어요</b>문제 등록 화면에서 이 단원의 문제를 추가할 수 있어요.</div>';
+  if(ui.tab==='unit'&&SM[ui.subj].old)h+=`<p class="sample" style="margin-top:12px">${esc(SM[ui.subj].name)}는 2028학년도 수능부터 빠지는 과목이에요. 2027학년도 수능까지 시행된 기출문제로 구성합니다.</p>`;
+  return h;
+}
+
+/* ───────── 화면: 오답노트 ───────── */
+function viewNotes(){
+  const arr=Object.values(notes).sort((a,b)=>b.last.localeCompare(a.last)||0);
+  const done=arr.filter(n=>n.done).length;
+  let h=`<h1>내 오답노트</h1><p class="lead">틀린 문제가 자동으로 옮겨 적혀 있어요. 문제 아래에 틀린 이유와 나의 풀이를 남기고, 다시 풀어 맞히면 복습 완료!</p>
+  <p class="print-name">이름: ____________ &nbsp; 출력일: ${today()}</p>`;
+  if(!arr.length)return h+'<div class="empty"><b>오답노트가 비어 있어요</b>기출문제에서 문제를 풀다가 틀리면 여기에 자동으로 적혀요.<br><br><a class="btn navy" href="#problems" style="text-decoration:none;display:inline-block">기출문제 풀러 가기</a></div>'+backupRow();
+  h+=`<div class="stats"><div class="stat"><b>${arr.length}</b><small>오답 문항</small></div><div class="stat"><b style="color:var(--hl)">${arr.length-done}</b><small>복습할 문항</small></div><div class="stat"><b style="color:var(--ok)">${done}</b><small>복습 완료</small></div></div>`;
+  const mx=Math.max(1,...SUBJ.map(s=>arr.filter(n=>n.snap.subj===s.k).length));
+  h+='<div class="bars">'+SUBJ.map(s=>{const c=arr.filter(n=>n.snap.subj===s.k).length;return `<div class="brow" style="--c:${s.c}"><span>${esc(s.name)}</span><span class="btrack"><i style="width:${c/mx*100}%"></i></span><span>${c}문항</span></div>`}).join('')+'</div>';
+  h+=`<div class="filters"><select id="f-s" aria-label="과목"><option value="">모든 과목</option>${SUBJ.map(s=>`<option value="${s.k}" ${ui.fs===s.k?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
+   <select id="f-r" aria-label="틀린 이유"><option value="">모든 이유</option>${REASONS.map(r=>`<option ${ui.fr===r?'selected':''}>${esc(r)}</option>`).join('')}</select>
+   <select id="f-st" aria-label="상태"><option value="">전체</option><option value="todo" ${ui.fst==='todo'?'selected':''}>복습할 문항</option><option value="done" ${ui.fst==='done'?'selected':''}>복습 완료</option></select>
+   <button class="btn" id="b-print">인쇄·PDF</button></div>`;
+  const f=arr.filter(n=>(!ui.fs||n.snap.subj===ui.fs)&&(!ui.fr||n.reasons.includes(ui.fr))&&(!ui.fst||(ui.fst==='done')===n.done));
+  h+=f.length?'<div class="list">'+f.map(noteCard).join('')+'</div>':'<div class="empty"><b>조건에 맞는 문항이 없어요</b>필터를 바꿔 보세요.</div>';
+  return h+backupRow();
+}
+function backupRow(){return `<div class="row no-print" style="margin-top:18px"><button class="btn" id="b-exp">오답노트 백업</button><button class="btn" id="b-imp">백업 불러오기</button><span class="hint">오답노트는 지금 쓰는 이 브라우저에 저장돼요. 기기를 바꿀 땐 백업 코드를 옮겨 주세요.</span></div>`}
+function noteCard(n){
+  const p=n.snap,s=SM[p.subj]||SUBJ[0],id=esc(n.pid);
+  return `<article class="card note" style="--c:${s.c}" id="n-${id}">
+   <div class="nhead"><span class="num">${esc(p.no??'')}</span><span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span>${n.done?'<span class="done-badge">복습 완료</span>':''}<span class="date">${esc(n.added)} 작성${n.wrong>1?` · ${n.wrong}번 틀림`:''}</span></div>
+   <div class="qbody">${esc(p.text)}${p.img?`<img class="qimg" src="${esc(p.img)}" alt="${esc(p.exam)} ${esc(p.no)}번 문제" loading="lazy">`:''}</div>
+   ${p.choices&&p.choices.some(c=>c)?'<div class="qbody" style="padding-top:0">'+p.choices.map((c,i)=>`${MK[i]} ${esc(c)}`).join('　 ')+'</div>':''}
+   <div class="ansline">${n.my?`<span>내 답 <span class="my">${esc(ansTxt(p,n.my))}</span></span>`:'<span class="hint">직접 담은 문제</span>'}
+     ${p.answer?`<span id="ra-${id}" ${n.showA?'':'hidden'}>정답 <span class="rt">${esc(ansTxt(p,p.answer))}</span></span>
+     <button data-showa="${id}">${n.showA?'정답 가리기':'정답 보기'}</button>`:'<span class="hint">정답 등록 전</span>'}</div>
+   <div class="write">
+     <div><div class="lbl">왜 틀렸나요? <small>여러 개 선택 가능</small></div>
+       <div class="reasons" style="margin-top:6px">${REASONS.map(r=>`<button class="chip ${n.reasons.includes(r)?'on':''}" data-reason="${id}" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>
+     <label><div class="lbl">핵심 개념 한 줄</div><input class="inp" style="margin-top:6px" data-field="key" data-id="${id}" value="${esc(n.key)}" placeholder="예: 극솟값은 f′(x)=0 이고 부호가 −에서 +로 바뀌는 점"></label>
+     <div><div class="lbl">손으로 풀기 <small>애플펜슬이나 손가락으로 바로 써요 · 자동 저장</small></div>
+       <div class="pad" style="margin-top:6px">
+         <div class="ptools">
+           ${PENS.map(([c,nm])=>`<button class="pt pen" data-tool="pen" data-color="${c}" aria-label="${nm} 펜" title="${nm} 펜"><i style="background:${c}"></i></button>`).join('')}
+           <button class="pt" data-tool="hl" aria-label="형광펜" title="형광펜"><i style="background:#ffd43b;border-radius:2px;height:10px"></i></button>
+           <button class="pt" data-tool="eraser" title="지우개">지우개</button>
+           <span class="sp"></span>
+           <button class="pt" data-undo="${id}" title="되돌리기">↶ 되돌리기</button>
+           <button class="pt" data-clear="${id}" title="모두 지우기">모두 지우기</button>
+         </div>
+         <canvas class="ink" data-ink="${id}" aria-label="손풀이 칸"></canvas>
+         <div class="row" style="margin-top:6px"><button class="btn" data-grow="${id}">풀이 칸 늘리기</button><span class="hint">손가락으로 화면을 움직이려면 풀이 칸 바깥을 밀어 주세요.</span></div>
+       </div></div>
+     <div><div class="lbl">글로 메모 <small>버튼을 누르면 수식이 들어가요</small></div>
+       <div class="mtools">${MATHB.map(([lb,t],i)=>`<button class="mb" data-mb="${id}" data-i="${i}" title="${esc(t)}">${lb}</button>`).join('')}</div>
+       <textarea class="memo" style="margin-top:6px" data-field="memo" data-id="${id}" id="memo-${id}" placeholder="헷갈렸던 점, 다음에 주의할 점을 짧게 적어 보세요.">${esc(n.memo)}</textarea>
+       <div class="preview" id="pv-${id}" style="margin-top:6px">${n.memo.includes('$')?esc(n.memo):''}</div></div>
+     <details class="more"${n.photos.length?' open':''}><summary>사진·굿노트로 올리기${n.photos.length?` (${n.photos.length}장)`:''}</summary>
+       <div class="photos" data-drop="${id}" style="margin-top:6px">${n.photos.map((src,i)=>`<div class="ph"><img src="${esc(src)}" alt="손풀이 사진 ${i+1}"><button data-delph="${id}" data-i="${i}" aria-label="사진 삭제">×</button></div>`).join('')}
+       <label class="addph">+ 사진 추가<input type="file" accept="image/*" multiple data-photo="${id}" hidden></label>
+       <div class="paste" contenteditable="true" data-paste="${id}" role="textbox" aria-label="굿노트에서 복사한 풀이 붙여넣기">굿노트에서 복사한 풀이를<br>여기에 길게 눌러 붙여넣기</div></div>
+       <p class="hint" style="margin-top:6px">아이패드 화면 분할로 굿노트를 옆에 띄우고 손풀이를 이 칸으로 끌어다 놓아도 돼요.</p>
+     </details>
+     <div class="row"><span class="saved" id="sv-${id}">자동 저장돼요</span></div>
+   </div>
+   ${n.snap.answer?`<div class="retry">${retryHTML(n)}</div>`:''}
+   <div class="gn"><button class="btn" data-gn="${id}">굿노트로 보내기</button><span class="hint">문제와 빈 풀이 칸을 그림으로 만들어요. 굿노트에서 손으로 푼 뒤 다시 가져오세요.</span></div>
+   <div class="qfoot"><button data-delnote="${id}" style="color:var(--no)">오답노트에서 지우기</button></div>
+  </article>`;
+}
+function retryHTML(n){
+  const p=n.snap,id=esc(n.pid),last=n.retries[n.retries.length-1];
+  let h=`<div class="lbl" style="margin-bottom:6px">다시 풀기 <small>${n.retries.length?`지금까지 ${n.retries.length}번 · 맞힘 ${n.retries.filter(r=>r.ok).length}번`:'풀이를 정리했다면 다시 풀어 보세요'}</small></div>`;
+  if(p.choices)h+='<div class="choices" style="padding:0">'+p.choices.map((c,i)=>`<button class="ch" data-retry="${id}" data-v="${i+1}">${MK[i]}</button>`).join('')+'</div>';
+  else h+=`<div class="short" style="padding:0"><input id="rt-${id}" inputmode="decimal" placeholder="답 입력" aria-label="다시 풀기 답"><button class="btn navy" data-retrys="${id}">채점</button></div>`;
+  if(last)h+=`<div class="verdict ${last.ok?'ok':'no'}" style="margin:8px 0 0">${last.ok?'맞혔어요! 복습 완료로 표시했어요.':'아직 틀렸어요. 풀이를 다시 확인해 보세요.'}</div>`;
+  return h;
+}
+
+/* ───────── 화면: 문제 등록 (선생님용) ───────── */
+function viewManage(){
+  return `<h1>문제 등록</h1><p class="lead">기출문제를 직접 추가해요. 수식은 <code>$...$</code> 로 감싸 LaTeX로 쓰고, 그림이 있으면 문제 이미지를 올리면 됩니다.</p>
+  <form class="form" id="pform" autocomplete="off">
+   <div class="grid2">
+    <label>과목<select id="pf-subj">${SUBJ.map(s=>`<option value="${s.k}">${esc(s.name)}</option>`).join('')}</select></label>
+    <label>단원<select id="pf-unit"></select></label>
+    <label>시험<input id="pf-exam" placeholder="예: 2025학년도 수능" list="exlist"><datalist id="exlist">${[...new Set(allP().map(p=>p.exam))].map(e=>`<option value="${esc(e)}">`).join('')}</datalist></label>
+    <label>문항 번호<input id="pf-no" inputmode="numeric" placeholder="예: 22"></label>
+    <label>배점<select id="pf-pts"><option>2</option><option selected>3</option><option>4</option></select></label>
+    <label>유형<select id="pf-type"><option value="mc">5지선다</option><option value="sa">단답형</option></select></label>
+   </div>
+   <label>문제<textarea id="pf-text" rows="4" placeholder="예: 함수 $f(x)=x^3-3x$ 의 극댓값은?"></textarea></label>
+   <div id="pf-mcbox"><div class="lbl" style="margin-bottom:6px">선택지 <small>정답 번호를 아래에서 고르세요</small></div>
+    <div class="chgrid">${MK.map((m,i)=>`<input class="inp" id="pf-c${i}" placeholder="${m}" aria-label="선택지 ${i+1}">`).join('')}</div></div>
+   <div class="grid2"><label>정답<input id="pf-ans" placeholder="5지선다는 번호(1~5), 단답형은 숫자"></label>
+    <label>문제 그림 (선택)<input type="file" id="pf-img" accept="image/*"></label></div>
+   <div><div class="lbl">미리보기</div><div class="preview" id="pf-pv" style="margin-top:6px;min-height:40px"></div></div>
+   <div class="row"><button class="btn navy" type="submit">문제 추가</button><span class="hint" id="pf-msg"></span></div>
+   <p class="hint">LaTeX 예시: 분수 <code>\\frac{1}{2}</code>, 제곱근 <code>\\sqrt{3}</code>, 극한 <code>\\lim_{x\\to 0}</code>, 적분 <code>\\int_0^1</code>, 시그마 <code>\\sum_{k=1}^{n}</code></p>
+  </form>
+  <div class="head2"><span>등록한 문제 ${custom.length}문항</span><span class="row"><button class="btn" id="b-pexp">문제 내보내기</button><button class="btn" id="b-pimp">문제 불러오기</button></span></div>
+  <p class="hint" style="margin-bottom:10px">내보낸 문제 코드를 학생에게 주면 학생이 ‘문제 불러오기’로 같은 문제를 받을 수 있어요.</p>
+  ${custom.length?'<div class="list">'+custom.map(p=>{const s=SM[p.subj];return `<article class="card" style="--c:${s.c}"><div class="qtop"><span class="num">${esc(p.no)}</span><span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span><span class="pts">정답 ${esc(ansTxt(p,p.answer))}</span></div><div class="qbody">${esc(p.text)}</div><div class="qfoot"><button data-delp="${esc(p.id)}" style="color:var(--no)">삭제</button></div></article>`}).join('')+'</div>':'<div class="empty"><b>아직 등록한 문제가 없어요</b>위 양식으로 첫 문제를 추가해 보세요.</div>'}`;
+}
+let pfImg='';
+function wireManage(){
+  const su=$('pf-subj'),un=$('pf-unit'),ty=$('pf-type');
+  const fillU=()=>{un.innerHTML=SM[su.value].units.map(u=>`<option>${esc(u)}</option>`).join('')};fillU();
+  su.onchange=fillU;
+  ty.onchange=()=>{$('pf-mcbox').hidden=ty.value!=='mc'};
+  const pv=()=>{const el=$('pf-pv');el.textContent=$('pf-text').value+(ty.value==='mc'?'\n'+MK.map((m,i)=>m+' '+$('pf-c'+i).value).join('　 '):'');math(el)};
+  $('pform').addEventListener('input',pv);
+  $('pf-img').onchange=async e=>{const f=e.target.files[0];pfImg=f?await shrink(f,900):'';toast(f?'그림을 넣었어요':'')};
+  $('pform').onsubmit=e=>{e.preventDefault();
+    const text=$('pf-text').value.trim(),ans=$('pf-ans').value.trim(),mc=ty.value==='mc';
+    if(!text||!ans){$('pf-msg').textContent='문제와 정답을 입력해 주세요.';return}
+    if(mc&&!/^[1-5]$/.test(ans)){$('pf-msg').textContent='5지선다 정답은 1~5 중 하나로 써 주세요.';return}
+    const p={id:'c'+Date.now().toString(36),subj:su.value,unit:un.value,exam:$('pf-exam').value.trim()||'직접 등록한 문제',no:+$('pf-no').value||custom.length+1,pts:+$('pf-pts').value,
+      text,choices:mc?MK.map((_,i)=>$('pf-c'+i).value.trim()||String(i+1)):null,answer:ans,img:pfImg};
+    custom.push(p);if(save(K.custom,custom)){pfImg='';toast('문제를 추가했어요');render()}};
+}
+
+/* ───────── 사진 줄이기 ───────── */
+function shrink(file,M){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};im.onerror=()=>res('');im.src=fr.result};fr.readAsDataURL(file)})}
+
+/* ───────── 백업 창 ───────── */
+function modal(title,desc,text,okLabel,onOk){
+  $('gn-img').hidden=true;$('m-text').hidden=false;$('m-copy').onclick=copyText;
+  $('m-title').textContent=title;$('m-desc').textContent=desc;$('m-text').value=text;$('m-text').readOnly=!onOk;
+  $('m-ok').textContent=okLabel||'';$('m-ok').hidden=!onOk;$('m-copy').hidden=!!onOk;
+  $('m-ok').onclick=()=>{try{onOk($('m-text').value);$('modal').classList.remove('on')}catch(e){toast('코드를 읽지 못했어요. 처음부터 끝까지 그대로 붙여 넣었는지 확인해 주세요.')}};
+  $('modal').classList.add('on');
+}
+$('m-close').onclick=()=>$('modal').classList.remove('on');
+const copyText=async()=>{try{await navigator.clipboard.writeText($('m-text').value);toast('복사했어요')}catch(e){$('m-text').select();toast('글자를 길게 눌러 복사해 주세요')}};
+
+/* ───────── 손풀이 칸 (펜 입력) ───────── */
+// 획은 가로 1000 기준 좌표로 저장해 화면 크기가 바뀌어도 그대로 보인다
+let tool={t:'pen',c:'#1a1a1a'},penSeen=false;const hist={},inkT={};
+const inkOf=id=>notes[id].ink||(notes[id].ink={h:700,s:[]});
+function paintBg(x,W,H,k){x.fillStyle='#fff';x.fillRect(0,0,W,H);x.strokeStyle='#e9e7e2';x.lineWidth=1;for(let y=40*k;y<H;y+=40*k){x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke()}}
+function seg(x,st,k,from){const p=st.p;x.strokeStyle=st.c;x.lineCap='round';x.lineJoin='round';x.globalAlpha=st.t==='hl'?.35:1;
+  for(let i=Math.max(3,from);i<p.length;i+=3){const pr=st.t==='hl'?1:(.45+p[i+2]/100);x.lineWidth=(st.t==='hl'?18:2.6)*pr*k;x.beginPath();x.moveTo(p[i-3]*k,p[i-2]*k);x.lineTo(p[i]*k,p[i+1]*k);x.stroke()}
+  if(p.length===3){x.fillStyle=st.c;x.beginPath();x.arc(p[0]*k,p[1]*k,1.6*k,0,7);x.fill()}x.globalAlpha=1}
+function drawPad(cv){const id=cv.dataset.ink,ink=inkOf(id),r=devicePixelRatio||1,w=cv.clientWidth||600,k=w/1000;
+  cv.style.height=ink.h*k+'px';cv.width=Math.round(w*r);cv.height=Math.round(ink.h*k*r);const x=cv.getContext('2d');x.setTransform(r,0,0,r,0,0);
+  paintBg(x,w,ink.h*k,k);ink.s.forEach(st=>seg(x,st,k,0));cv._k=k}
+function saveInk(id){clearTimeout(inkT[id]);inkT[id]=setTimeout(()=>{save(K.notes,notes);const e=$('sv-'+id);if(e){const d=new Date();e.textContent=`저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`}},400)}
+function snap(id){(hist[id]||(hist[id]=[])).push(JSON.stringify(inkOf(id).s));if(hist[id].length>40)hist[id].shift()}
+function markTools(){document.querySelectorAll('.pt[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool.t&&(tool.t!=='pen'||b.dataset.color===tool.c)))}
+function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').forEach(cv=>{drawPad(cv);if(cv._w)return;cv._w=1;
+  const id=cv.dataset.ink;let cur=null;
+  if(penSeen)cv.classList.add('pen');
+  // iPad: 펜슬 터치가 화면 스크롤·확대·글자 선택으로 새지 않게 막는다. 펜슬을 쓰기 시작하면 손가락은 스크롤용.
+  const isPen=e=>[...e.changedTouches].some(t=>t.touchType==='stylus');
+  const stopT=e=>{if(isPen(e)||!penSeen)e.preventDefault()};
+  cv.addEventListener('touchstart',e=>{if(isPen(e)&&!penSeen){penSeen=true;document.querySelectorAll('canvas[data-ink]').forEach(c=>c.classList.add('pen'))}stopT(e)},{passive:false});
+  cv.addEventListener('touchmove',stopT,{passive:false});
+  cv.addEventListener('touchend',stopT,{passive:false});
+  const pos=e=>{const b=cv.getBoundingClientRect(),k=cv._k;return[Math.round((e.clientX-b.left)/k),Math.round((e.clientY-b.top)/k),Math.round((e.pressure||.5)*100)]};
+  const erase=e=>{const [px,py]=pos(e),ink=inkOf(id),n=ink.s.length;ink.s=ink.s.filter(st=>{for(let i=0;i<st.p.length;i+=3)if(Math.abs(st.p[i]-px)<14&&Math.abs(st.p[i+1]-py)<14)return false;return true});if(ink.s.length!==n){drawPad(cv);saveInk(id)}};
+  cv.addEventListener('pointerdown',e=>{if(e.pointerType==='pen'&&!penSeen){penSeen=true;document.querySelectorAll('canvas[data-ink]').forEach(c=>c.classList.add('pen'))}if(penSeen&&e.pointerType==='touch')return;e.preventDefault();cv.setPointerCapture(e.pointerId);snap(id);
+    if(tool.t==='eraser'){cur={erase:1};erase(e);return}
+    const p=pos(e);if(e.pointerType!=='pen')p[2]=50;cur={t:tool.t,c:tool.t==='hl'?'#fab005':tool.c,p};seg(cv.getContext('2d'),cur,cv._k,0)});
+  cv.addEventListener('pointermove',e=>{if(!cur)return;if(cur.erase)return erase(e);const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+    const from=cur.p.length;for(const q of(ev.length?ev:[e])){const p=pos(q);if(q.pointerType!=='pen')p[2]=50;cur.p.push(...p)}seg(cv.getContext('2d'),cur,cv._k,from)});
+  const end=()=>{if(!cur)return;if(!cur.erase){inkOf(id).s.push(cur)}cur=null;saveInk(id)};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end);
+})}
+let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>document.querySelectorAll('canvas[data-ink]').forEach(drawPad),150)});
+function insertMath(id,t){const ta=$('memo-'+id);if(!ta)return;const a=ta.selectionStart,b=ta.selectionEnd,v=ta.value;
+  const before=v.slice(0,a),open=(before.match(/\$/g)||[]).length%2===1,ins=open?t:'$'+t+'$';
+  ta.value=before+ins+v.slice(b);const brace=ins.indexOf('{}');const c=a+(brace>=0?brace+1:(open?ins.length:ins.length-1));
+  ta.focus();ta.setSelectionRange(c,c);ta.dispatchEvent(new Event('input',{bubbles:true}))}
+
+/* ───────── 굿노트 주고받기 ───────── */
+function loadScript(src){return new Promise((ok,no)=>{if(window.html2canvas)return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)})}
+async function toGoodnotes(id){
+  const n=notes[id],p=n.snap,s=SM[p.subj]||SUBJ[0],cap=$('gn-cap');
+  cap.innerHTML=`<div class="h"><b>${esc(p.exam)} ${esc(p.no??'')}번 · ${esc(s.name)} ${esc(p.unit)}</b><span>오답노트 ${esc(n.added)}</span></div>
+   <div class="t">${esc(p.text)}</div>${p.img?`<img src="${esc(p.img)}" style="max-width:100%;margin-top:8px">`:''}
+   ${p.choices&&p.choices.some(c=>c)?'<div class="c">'+p.choices.map((c,i)=>`${MK[i]} ${esc(c)}`).join('　　')+'</div>':''}
+   <div class="w">풀이${n.my?` · 처음 쓴 답: ${esc(ansTxt(p,n.my))}`:''}</div>`;
+  math(cap);toast('그림을 만드는 중…');
+  try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    const cv=await html2canvas(cap,{scale:2,backgroundColor:'#ffffff'});
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    const file=new File([blob],`오답_${(p.exam||'').replace(/\s+/g,'')}_${p.no??''}번.png`,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'오답노트 문제'});return}catch(e){if(e.name==='AbortError')return}}
+    modal('굿노트로 보내기','그림을 길게 눌러 ‘복사’한 뒤 굿노트에 붙여넣거나, ‘사진 앱에 저장’한 뒤 굿노트에서 사진으로 불러오세요.','','',null);
+    $('gn-img').src=cv.toDataURL('image/png');$('gn-img').hidden=false;$('m-text').hidden=true;$('m-copy').hidden=false;
+    $('m-copy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast('복사했어요. 굿노트에 붙여넣으세요')}catch(e){toast('그림을 길게 눌러 복사해 주세요')}};
+  }catch(e){toast('그림을 만들지 못했어요. 인터넷 연결을 확인해 주세요.')}
+}
+async function addPhotos(id,files){
+  const imgs=[...files].filter(f=>f.type.startsWith('image/'));if(!imgs.length||!notes[id])return false;
+  for(const f of imgs){const src=await shrink(f,1200);if(src)notes[id].photos.push(src)}
+  if(!save(K.notes,notes))notes[id].photos.splice(-imgs.length);else toast('손풀이를 붙였어요');
+  render(true);return true;
+}
+$('app').addEventListener('paste',e=>{const el=e.target.closest?.('[data-paste]');if(!el)return;e.preventDefault();
+  const fs=[...(e.clipboardData?.files||[])];if(fs.length)addPhotos(el.dataset.paste,fs);else toast('복사한 것이 그림이 아니에요. 굿노트에서 올가미로 골라 ‘복사’해 주세요.')});
+$('app').addEventListener('beforeinput',e=>{if(e.target.closest?.('[data-paste]')&&e.inputType!=='insertFromPaste')e.preventDefault()});
+$('app').addEventListener('dragover',e=>{const z=e.target.closest?.('[data-drop]');if(z){e.preventDefault();z.classList.add('drag')}});
+$('app').addEventListener('dragleave',e=>{e.target.closest?.('[data-drop]')?.classList.remove('drag')});
+$('app').addEventListener('drop',e=>{const z=e.target.closest?.('[data-drop]');if(!z)return;e.preventDefault();z.classList.remove('drag');addPhotos(z.dataset.drop,e.dataTransfer.files)});
+
+/* ───────── 라우팅 & 그리기 ───────── */
+const VIEWS={problems:viewProblems,notes:viewNotes,manage:viewManage};
+function cur(){const h=location.hash.slice(1);return VIEWS[h]?h:'problems'}
+function render(keepScroll){
+  if(CFG.url&&CFG.key&&!me){if(sb)loginView();return}
+  const v=cur(),y=scrollY;
+  for(const k in VIEWS)$('nv-'+k).classList.toggle('on',k===v);
+  $('app').innerHTML=VIEWS[v]();
+  if(v==='manage')wireManage();
+  if(v==='notes')initPads();
+  math($('app'));count();
+  if(keepScroll)scrollTo(0,y);
+}
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+
+/* 메모 자동 저장 */
+const timers={};
+$('app').addEventListener('input',e=>{
+  const el=e.target,id=el.dataset.id,f=el.dataset.field;if(!id||!f||!notes[id])return;
+  notes[id][f]=el.value;
+  if(f==='memo'){const pv=$('pv-'+id);pv.textContent=el.value.includes('$')?el.value:'';math(pv)}
+  $('sv-'+id).textContent='저장 중…';clearTimeout(timers[id]);
+  timers[id]=setTimeout(()=>{if(save(K.notes,notes)){const d=new Date();$('sv-'+id)&&($('sv-'+id).textContent=`저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`)}},500);
+});
+$('app').addEventListener('change',async e=>{
+  const el=e.target;
+  if(el.id==='f-s'||el.id==='f-r'||el.id==='f-st'){ui[{'f-s':'fs','f-r':'fr','f-st':'fst'}[el.id]]=el.value;persistUI();render(true);return}
+  if(el.dataset.photo){if(!await addPhotos(el.dataset.photo,el.files))toast('사진을 열지 못했어요')}
+});
+$('app').addEventListener('click',e=>{
+  const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
+  if(d.tab){ui.tab=d.tab;persistUI();render(true)}
+  else if(d.subj){ui.subj=d.subj;ui.unit='';persistUI();render(true)}
+  else if(d.unit!==undefined&&b.classList.contains('chip')&&!d.reason){ui.unit=d.unit;persistUI();render(true)}
+  else if(d.exam){ui.exam=d.exam;ui.part='';persistUI();render(true)}
+  else if(d.part!==undefined){ui.part=d.part;persistUI();render(true)}
+  else if(d.pick){const p=P(d.pick);if(tries[p.id])return;grade(p,d.v)}
+  else if(d.short){const p=P(d.short),v=$('sa-'+p.id).value.trim();if(!v)return toast('답을 입력해 주세요');grade(p,v)}
+  else if(d.reset){delete tries[d.reset];save(K.tries,tries);rerenderCard(d.reset)}
+  else if(d.add){const p=P(d.add);if(notes[p.id]){location.hash='notes';setTimeout(()=>$('n-'+p.id)?.scrollIntoView({block:'start'}),50)}else{addNote(p,tries[p.id]&&!tries[p.id].ok?tries[p.id].ans:'',true);toast('오답노트에 담았어요');rerenderCard(p.id)}}
+  else if(d.go){e.preventDefault();location.hash='notes';setTimeout(()=>$('n-'+d.go)?.scrollIntoView({block:'start'}),50)}
+  else if(d.gn)toGoodnotes(d.gn);
+  else if(d.tool){tool={t:d.tool,c:d.color||tool.c};markTools()}
+  else if(d.undo){const h=hist[d.undo];if(!h||!h.length)return toast('되돌릴 것이 없어요');inkOf(d.undo).s=JSON.parse(h.pop());drawPad(document.querySelector(`canvas[data-ink="${d.undo}"]`));saveInk(d.undo)}
+  else if(d.clear){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 지워져요';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='모두 지우기'}},2500);return}
+    delete b.dataset.sure;b.textContent='모두 지우기';snap(d.clear);inkOf(d.clear).s=[];drawPad(document.querySelector(`canvas[data-ink="${d.clear}"]`));saveInk(d.clear)}
+  else if(d.grow){inkOf(d.grow).h+=400;drawPad(document.querySelector(`canvas[data-ink="${d.grow}"]`));saveInk(d.grow)}
+  else if(d.mb){insertMath(d.mb,MATHB[+d.i][1])}
+  else if(d.showa){const n=notes[d.showa];n.showA=!n.showA;save(K.notes,notes);render(true)}
+  else if(d.reason){const n=notes[d.reason],r=d.r,i=n.reasons.indexOf(r);i<0?n.reasons.push(r):n.reasons.splice(i,1);save(K.notes,notes);b.classList.toggle('on')}
+  else if(d.delph){notes[d.delph].photos.splice(+d.i,1);save(K.notes,notes);render(true)}
+  else if(d.retry||d.retrys){const id=d.retry||d.retrys,n=notes[id];const v=d.retry?d.v:$('rt-'+id).value.trim();if(!v)return toast('답을 입력해 주세요');
+    const ok=norm(v)===norm(n.snap.answer);n.retries.push({at:today(),ok,ans:v});if(ok)n.done=true;else{n.wrong=(n.wrong||0)+1;n.done=false}save(K.notes,notes);render(true)}
+  else if(d.delnote){const n=notes[d.delnote];if(b.dataset.sure){delete notes[d.delnote];save(K.notes,notes);toast('지웠어요');render(true)}else{b.dataset.sure=1;b.textContent='한 번 더 누르면 지워져요 (풀이·사진도 함께)';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='오답노트에서 지우기'}},3000)}}
+  else if(d.delp){if(b.dataset.sure){custom=custom.filter(p=>p.id!==d.delp);save(K.custom,custom);render(true)}else{b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제돼요'}}
+  else if(b.id==='b-print'){if(window.top!==window)toast('이 화면 안에서는 인쇄가 막혀 있어요. 파일로 열어 인쇄해 주세요.');else print()}
+  else if(b.id==='b-exp')modal('오답노트 백업','아래 코드를 복사해 메모장이나 카톡 나에게 보내기에 보관하세요. 다른 기기에서 ‘백업 불러오기’로 붙여 넣으면 그대로 돌아와요.',JSON.stringify({v:1,notes}),'',null)
+  else if(b.id==='b-imp')modal('백업 불러오기','백업 코드를 붙여 넣으세요. 같은 문제는 백업 내용으로 바뀌고, 나머지는 그대로 남아요.','','불러오기',t=>{const o=JSON.parse(t);if(!o.notes)throw 0;Object.assign(notes,o.notes);save(K.notes,notes);toast('불러왔어요');render()})
+  else if(b.id==='b-pexp')modal('문제 내보내기','이 코드를 학생에게 전달하면 학생은 문제 등록 화면의 ‘문제 불러오기’로 같은 문제를 받을 수 있어요.',JSON.stringify({v:1,problems:custom}),'',null)
+  else if(b.id==='b-pimp')modal('문제 불러오기','선생님께 받은 문제 코드를 붙여 넣으세요.','','불러오기',t=>{const o=JSON.parse(t);if(!Array.isArray(o.problems))throw 0;const ids=new Set(custom.map(p=>p.id));o.problems.forEach(p=>{if(p&&p.id&&SM[p.subj]&&!ids.has(p.id))custom.push(p)});save(K.custom,custom);toast('문제를 불러왔어요');render()})
+});
+
+/* ───────── 학번 로그인 + 저장 서버(Supabase) ─────────
+   config.js 에 url, key 가 있으면 로그인 모드, 없으면 이 기기에만 저장 */
+let sb=null,synced={},syncedTries='',syncT=null;
+const mail=id=>`s${String(id).trim()}@ohdap.school`;
+function setWho(){const w=$('who');if(!me){w.hidden=true;return}w.hidden=false;
+  w.innerHTML=`<span class="sid">${esc(me.sid)}${me.name?' '+esc(me.name):''}</span><span class="sync" id="sync">저장됨</span><button id="b-out">로그아웃</button>`;
+  $('b-out').onclick=async()=>{await flush();await sb.auth.signOut();location.reload()}}
+function syncMsg(t){const e=$('sync');if(e)e.textContent=t}
+function scheduleSync(){clearTimeout(syncT);syncMsg('저장 중…');syncT=setTimeout(flush,1200)}
+async function flush(){if(!sb||!me)return;clearTimeout(syncT);
+  try{const up=[],del=[];
+    for(const [pid,n] of Object.entries(notes)){const j=JSON.stringify(n);if(synced[pid]!==j)up.push({pid,data:n,j})}
+    for(const pid of Object.keys(synced))if(!notes[pid])del.push(pid);
+    if(up.length){const {error}=await sb.from('ohdap_notes').upsert(up.map(x=>({user_id:me.id,pid:x.pid,data:x.data,updated_at:new Date().toISOString()})));if(error)throw error;up.forEach(x=>synced[x.pid]=x.j)}
+    if(del.length){const {error}=await sb.from('ohdap_notes').delete().eq('user_id',me.id).in('pid',del);if(error)throw error;del.forEach(p=>delete synced[p])}
+    const tj=JSON.stringify(tries);if(tj!==syncedTries){const {error}=await sb.from('ohdap_profile').update({tries,updated_at:new Date().toISOString()}).eq('user_id',me.id);if(error)throw error;syncedTries=tj}
+    const d=new Date();syncMsg(`저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);
+  }catch(e){syncMsg('저장 실패 · 다시 시도 중');clearTimeout(syncT);syncT=setTimeout(flush,8000)}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
+function loginView(msg){
+  for(const k in VIEWS)$('nv-'+k).classList.remove('on');document.querySelector('nav').hidden=true;
+  $('app').innerHTML=`<form class="login" id="lf" autocomplete="on"><h1>수학 기출 오답노트</h1>
+   <p class="hint">학번과 비밀번호로 들어가요. 처음이면 이름까지 적고 ‘처음 가입하기’를 누르세요.</p>
+   <label>학번<input id="l-id" inputmode="numeric" autocomplete="username" placeholder="예: 30215" required></label>
+   <label>비밀번호 (6자 이상)<input id="l-pw" type="password" autocomplete="current-password" required minlength="6"></label>
+   <label>이름 (처음 가입할 때만)<input id="l-name" autocomplete="name" placeholder="예: 홍길동"></label>
+   <div class="err" id="l-err">${esc(msg||'')}</div>
+   <div class="row"><button class="btn navy" type="submit">로그인</button><button class="btn" type="button" id="l-new">처음 가입하기</button></div>
+   <p class="hint">비밀번호를 잊으면 선생님께 말씀드리세요.</p></form>`;
+  const go=async isNew=>{const id=$('l-id').value.trim(),pw=$('l-pw').value,nm=$('l-name').value.trim();$('l-err').textContent='';
+    if(!/^\d{3,10}$/.test(id))return $('l-err').textContent='학번을 숫자로 적어 주세요.';
+    if(pw.length<6)return $('l-err').textContent='비밀번호는 6자 이상이에요.';
+    if(isNew){if(!nm)return $('l-err').textContent='처음 가입할 때는 이름을 적어 주세요.';
+      const {data,error}=await sb.auth.signUp({email:mail(id),password:pw,options:{data:{sid:id,name:nm}}});
+      if(error)return $('l-err').textContent=/registered|exists/i.test(error.message)?'이미 가입된 학번이에요. 로그인을 눌러 주세요.':'가입하지 못했어요: '+error.message;
+      if(!data.session)return $('l-err').textContent='가입은 됐지만 로그인되지 않았어요. 선생님께 이메일 확인 설정을 꺼 달라고 말씀드리세요.';
+    }else{const {error}=await sb.auth.signInWithPassword({email:mail(id),password:pw});
+      if(error)return $('l-err').textContent='학번 또는 비밀번호가 맞지 않아요.'}
+    start()};
+  $('lf').onsubmit=e=>{e.preventDefault();go(false)};$('l-new').onclick=()=>go(true);
+}
+async function start(){
+  const {data:{session}}=await sb.auth.getSession();if(!session)return loginView();
+  const u=session.user,md=u.user_metadata||{};
+  $('app').innerHTML='<p class="lead">오답노트를 불러오는 중…</p>';
+  try{
+    let {data:prof,error}=await sb.from('ohdap_profile').select('*').eq('user_id',u.id).maybeSingle();if(error)throw error;
+    if(!prof){const r=await sb.from('ohdap_profile').insert({user_id:u.id,sid:md.sid||'',name:md.name||'',tries:{}}).select().single();if(r.error)throw r.error;prof=r.data}
+    me={id:u.id,sid:prof.sid,name:prof.name};
+    const {data:rows,error:e2}=await sb.from('ohdap_notes').select('pid,data').eq('user_id',u.id);if(e2)throw e2;
+    // 이 기기에 로그인 전 써 둔 오답노트가 있으면 처음 한 번 옮긴다
+    const local=load('ohdap.v1.notes',{}),localT=load('ohdap.v1.tries',{});
+    K.notes='ohdap.v1.notes.'+u.id;K.tries='ohdap.v1.tries.'+u.id;
+    notes={};rows.forEach(r=>{notes[r.pid]=r.data;synced[r.pid]=JSON.stringify(r.data)});
+    tries=prof.tries||{};syncedTries=JSON.stringify(tries);
+    if(!rows.length&&Object.keys(local).length){notes=local;tries=Object.assign({},localT,tries);toast('이 기기에 있던 오답노트를 내 계정으로 옮겼어요')}
+    for(const n of Object.values(notes)){const q=BASE.find(p=>p.id===n.pid);if(q&&q.answer&&!n.snap.answer)n.snap.answer=q.answer}
+    save(K.notes,notes);save(K.tries,tries);
+  }catch(e){return loginView('서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요. ('+(e.message||e)+')')}
+  document.querySelector('nav').hidden=false;setWho();
+  onSaved=k=>{if(k===K.notes||k===K.tries)scheduleSync()};
+  render();flush();
+}
+function boot(){
+  if(!CFG.url||!CFG.key){render();return}
+  const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js';
+  sc.onload=()=>{sb=supabase.createClient(CFG.url,CFG.key);start()};
+  sc.onerror=()=>{$('app').innerHTML='<div class="empty"><b>로그인 화면을 불러오지 못했어요</b>인터넷 연결을 확인하고 새로고침해 주세요.</div>'};
+  document.head.appendChild(sc);
+}
+boot();
+}
+</script>
+</body>
+</html>
