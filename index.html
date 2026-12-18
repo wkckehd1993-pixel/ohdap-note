@@ -50,6 +50,8 @@ h1{font-size:22px;font-weight:800;color:var(--navy);line-height:1.3}
 .subj b{display:block;color:var(--navy);font-size:15px}
 .subj small{color:var(--mut);font-size:12px;font-weight:600}
 .units{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 16px}
+.units.pts{margin-top:-8px;align-items:center}
+.units .ptl{font-size:12px;font-weight:800;color:var(--sub);margin-right:2px}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--sub)}
 .chip.on{background:var(--c,var(--navy));border-color:var(--c,var(--navy));color:#fff}
 .head2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px;flex-wrap:wrap}
@@ -599,7 +601,7 @@ const save=(k,v)=>{onSaved&&onSaved(k);try{localStorage.setItem(k,JSON.stringify
 let notes=load(K.notes,{});      // pid → 오답 기록
 let custom=load(K.custom,[]);    // 선생님이 등록한 문제
 let tries=load(K.tries,{});      // pid → {ans, ok}
-let ui=Object.assign({tab:'unit',subj:'m1',unit:'',exam:'',part:'',fs:'',fr:'',fst:''},load(K.ui,{}));
+let ui=Object.assign({tab:'unit',subj:'m1',unit:'',pts:'',exam:'',part:'',fs:'',fr:'',fst:''},load(K.ui,{}));
 const allP=()=>[...BASE,...custom];
 const P=id=>allP().find(p=>p.id===id);
 // 나중에 등록된 정답을 이미 옮겨 적은 오답에도 반영
@@ -670,8 +672,10 @@ function viewProblems(){
     h+='<div class="subjs">'+SUBJ.map(s=>`<button class="subj ${ui.subj===s.k?'on':''}" style="--c:${s.c}" data-subj="${s.k}"><span class="sym">${esc(s.sym)}</span><span><b>${esc(s.name)}</b><small>${ps.filter(p=>p.subj===s.k).length}문항${s.old?' · ~2027 수능':''}</small></span></button>`).join('')+'</div>';
     const s=SM[ui.subj];col=s.c;
     h+=`<div class="units" style="--c:${s.c}"><button class="chip ${!ui.unit?'on':''}" data-unit="">전체</button>`+s.units.map(u=>`<button class="chip ${ui.unit===u?'on':''}" data-unit="${esc(u)}">${esc(u)}</button>`).join('')+'</div>';
-    list=ps.filter(p=>p.subj===ui.subj&&(!ui.unit||p.unit===ui.unit));
-    title=`${s.name}${ui.unit?' · '+ui.unit:''} 기출문제 ${list.length}문항`;
+    const inU=ps.filter(p=>p.subj===ui.subj&&(!ui.unit||p.unit===ui.unit));
+    h+=`<div class="units pts" style="--c:${s.c}"><span class="ptl">배점</span><button class="chip ${!ui.pts?'on':''}" data-pts="">전체 ${inU.length}</button>`+[2,3,4].map(n=>`<button class="chip ${ui.pts==n?'on':''}" data-pts="${n}">${n}점 ${inU.filter(p=>p.pts==n).length}</button>`).join('')+'</div>';
+    list=inU.filter(p=>!ui.pts||p.pts==ui.pts);
+    title=`${s.name}${ui.unit?' · '+ui.unit:''}${ui.pts?' · '+ui.pts+'점':''} 기출문제 ${list.length}문항`;
   }else{
     const exams=[...new Set(ps.map(p=>p.exam))];
     if(!exams.includes(ui.exam))ui.exam=exams[0]||'';
@@ -1083,6 +1087,7 @@ $('app').addEventListener('click',e=>{
   if(cur()==='teacher'&&(d.ttab||d.tview||d.tpw||d.tdel||/^t-/.test(b.id))){teacherClick(b);return}
   if(d.tab){ui.tab=d.tab;persistUI();render(true)}
   else if(d.subj){ui.subj=d.subj;ui.unit='';persistUI();render(true)}
+  else if(d.pts!==undefined&&b.classList.contains('chip')){ui.pts=d.pts;persistUI();render(true)}
   else if(d.unit!==undefined&&b.classList.contains('chip')&&!d.reason){ui.unit=d.unit;persistUI();render(true)}
   else if(d.exam){ui.exam=d.exam;ui.part='';persistUI();render(true)}
   else if(d.part!==undefined){ui.part=d.part;persistUI();render(true)}
