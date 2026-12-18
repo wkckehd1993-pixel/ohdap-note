@@ -154,15 +154,15 @@ textarea.memo{min-height:120px;background-image:repeating-linear-gradient(transp
 #gn-cap .t{white-space:pre-wrap;font-size:18px}
 #gn-cap .c{margin-top:10px;font-size:17px}
 #gn-cap .w{margin-top:26px;border-top:1px solid #999;padding-top:6px;font-size:13px;color:#777;height:640px;background:repeating-linear-gradient(transparent 0 39px,#e4e4e4 39px 40px)}
-.pad{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.ptools{display:flex;gap:4px;align-items:center;padding:6px;border-bottom:1px solid #eee;background:#fafaf8;flex-wrap:wrap;color:#444}
-.pt{min-width:40px;height:40px;border:1px solid transparent;border-radius:8px;background:none;font-size:13px;font-weight:700;color:#555;display:grid;place-items:center;padding:0 8px}
+.pad{background:#2b5545;border:3px solid #8a6a43;border-radius:10px;overflow:hidden}
+.ptools{display:flex;gap:4px;align-items:center;padding:6px;border-bottom:1px solid #1d3b30;background:#3a2f22;flex-wrap:wrap;color:#e9e4d8}
+.pt{min-width:40px;height:40px;border:1px solid transparent;border-radius:8px;background:none;font-size:13px;font-weight:700;color:#e9e4d8;display:grid;place-items:center;padding:0 8px}
 .pt i{display:block;width:18px;height:18px;border-radius:50%}
-.pt.on{border-color:#1a2744;background:#eef1f8}
+.pt.on{border-color:#f4f4ee;background:rgba(255,255,255,.18)}
 .ptools .sp{flex:1}
-.ptools .sep{width:1px;height:24px;background:#ddd;margin:0 4px}
-.pt.sz i{background:#333;border-radius:50%}
-.ptools[data-tool="eraser"] .pt.sz i{background:none;border:1.5px solid #333}
+.ptools .sep{width:1px;height:24px;background:#6b5a44;margin:0 4px}
+.pt.sz i{background:#f4f4ee;border-radius:50%}
+.ptools[data-tool="eraser"] .pt.sz i{background:none;border:1.5px solid #f4f4ee}
 .pt[data-finger]{font-size:12px}
 .pt.big{background:#1a2744;color:#fff;border-color:#1a2744}
 .pt.big.on{background:#e03131;border-color:#e03131;color:#fff}
@@ -172,9 +172,9 @@ textarea.memo{min-height:120px;background-image:repeating-linear-gradient(transp
 .pad.blank:not(.full){max-height:84px}
 .pad:not(.full) .ptools,.pad:not(.full) .growrow{display:none!important}
 .pad:not(.full) canvas.ink{pointer-events:none}
-.padcover{position:absolute;inset:0;width:100%;border:0;background:linear-gradient(transparent 40%,rgba(255,255,255,.92));display:flex;align-items:flex-end;justify-content:center;padding:0 0 14px;font-size:14.5px;font-weight:800;color:#1a2744;cursor:pointer}
-.pad.blank .padcover{align-items:center;padding:0;background:#fafaf8}
-.padcover span{background:#fff;border:1px solid var(--line);border-radius:20px;padding:7px 16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.padcover{position:absolute;inset:0;width:100%;border:0;background:linear-gradient(transparent 40%,rgba(30,60,48,.95));display:flex;align-items:flex-end;justify-content:center;padding:0 0 14px;font-size:14.5px;font-weight:800;color:#1a2744;cursor:pointer}
+.pad.blank .padcover{align-items:center;padding:0;background:#2b5545;color:#f4f4ee}
+.padcover span{background:#f4f4ee;color:#1d3b30;border:1px solid #cfc8b8;border-radius:20px;padding:7px 16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .pad.full .padcover{display:none}
 .padcover .c-e,.pad.blank .padcover .c-f{display:none}
 .pad.blank .padcover .c-e{display:inline}
@@ -192,7 +192,7 @@ textarea.memo{min-height:120px;background-image:repeating-linear-gradient(transp
 .pad.full .growrow{display:none!important}
 .pad.full{animation:none}
 body.padopen{overflow:hidden}
-canvas.ink{display:block;width:100%;touch-action:pan-y;cursor:crosshair;background:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas.ink{display:block;width:100%;touch-action:pan-y;cursor:crosshair;background:#2b5545;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .mtools{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
 .mb{min-width:44px;height:38px;border:1px solid var(--line);border-radius:7px;background:var(--card);font-size:14px;padding:0 8px;font-family:'Times New Roman',serif}
 details.more summary{cursor:pointer;font-size:12.5px;font-weight:800;color:var(--navy);padding:4px 0;min-height:32px}
@@ -2102,7 +2102,8 @@ const BASE=[
  {"id": "k17na29", "subj": "prob", "unit": "통계", "exam": "2017학년도 수능 나형", "no": 29, "pts": 4, "text": "", "choices": null, "answer": "62", "img": "q/k17na/c-29.png", "leg": 1},
  {"id": "k17na30", "subj": "m2", "unit": "미분", "exam": "2017학년도 수능 나형", "no": 30, "pts": 4, "text": "", "choices": null, "answer": "65", "img": "q/k17na/c-30.png", "leg": 1}
 ];
-const PENS=[['#1a1a1a','검정'],['#e03131','빨강'],['#1c7ed6','파랑']];
+const PENS=[['#f4f4ee','흰 분필'],['#ffd43b','노랑 분필'],['#ff8787','분홍 분필'],['#74c0fc','하늘 분필']];
+const CHALK={'#1a1a1a':'#f4f4ee','#e03131':'#ff8787','#1c7ed6':'#74c0fc'},chalk=c=>CHALK[c]||c;
 const MATHB=[['a/b','\\frac{}{}'],['√','\\sqrt{}'],['x²','^{2}'],['xₙ','_{n}'],['∫','\\int_{}^{}'],['lim','\\lim_{x\\to }'],['Σ','\\sum_{k=1}^{n}'],['π','\\pi'],['θ','\\theta'],['≤','\\le'],['≥','\\ge'],['≠','\\ne'],['∞','\\infty'],['→','\\to']];
 const KINDS=[['know','몰라서 틀렸어요','풀이 방법이나 개념을 몰랐어요','#e03131'],['slip','알았는데 실수했어요','풀 줄 알았는데 풀이 중에 오류가 있었어요','#f08c00'],['keep','좋은 문제라 담았어요','맞혔지만 다시 볼 만한 문제예요','#1c7ed6']];
 const KM=Object.fromEntries(KINDS.map(k=>[k[0],k]));
@@ -2339,18 +2340,18 @@ const copyText=async()=>{try{await navigator.clipboard.writeText($('m-text').val
 // 펜슬을 한 번 쓰면 그 뒤로 손가락·손바닥은 선을 긋지 않고, 한 손가락=이동, 두 손가락=확대에만 쓴다.
 const PEN_W={s:1.3,m:2.1,l:3.4},HL_W={s:12,m:18,l:28},ER_W={s:8,m:16,l:32};
 const PK='ohdap.v1.pen';
-let tool=Object.assign({t:'pen',c:'#1a1a1a',w:'m',e:'m',snap:true},load(PK,{}).tool||{}),penSeen=!!load(PK,{}).penSeen,finger=load(PK,{}).finger||'auto';
+let tool=Object.assign({t:'pen',c:'#f4f4ee',w:'m',e:'m',snap:true},load(PK,{}).tool||{}),penSeen=!!load(PK,{}).penSeen,finger=load(PK,{}).finger||'auto';tool.c=chalk(tool.c);
 const hist={},inkT={};
 const savePen=()=>{try{localStorage.setItem(PK,JSON.stringify({tool,penSeen,finger}))}catch(e){}};
 const fingerDraws=()=>false; // 손가락·마우스는 쓰지 않음: 펜슬로만 쓴다
 const inkOf=id=>notes[id].ink||(notes[id].ink={h:700,s:[]});
 const MAXH=4000;
 const ctxOf=cv=>cv._x||(cv._x=cv.getContext('2d',{desynchronized:true})||cv.getContext('2d'));
-function paintBg(x,W,H){x.fillStyle='#fff';x.fillRect(0,0,W,H)}
+function paintBg(x,W,H){x.fillStyle='#2b5545';x.fillRect(0,0,W,H)}
 const strokeW=st=>st.w||(st.t==='hl'?18:2.6);
 // 한 획 그리기: 점 사이를 중점 곡선으로 이어 매끄럽게. from 이후 조각만 그리면 실시간으로 덧그린다.
 function drawStroke(x,st,S,ox,oy){const p=st.p,n=p.length/3,X=i=>(p[i*3]-ox)*S,Y=i=>(p[i*3+1]-oy)*S,base=strokeW(st);
-  x.lineCap='round';x.lineJoin='round';x.strokeStyle=st.c;x.fillStyle=st.c;
+  x.lineCap='round';x.lineJoin='round';const cc=chalk(st.c);x.strokeStyle=cc;x.fillStyle=cc;
   if(st.t==='hl'){x.globalAlpha=.35;x.lineWidth=base*S;x.beginPath();x.moveTo(X(0),Y(0));
     for(let i=1;i<n-1;i++)x.quadraticCurveTo(X(i),Y(i),(X(i)+X(i+1))/2,(Y(i)+Y(i+1))/2);if(n>1)x.lineTo(X(n-1),Y(n-1));else x.lineTo(X(0)+.1,Y(0));x.stroke();x.globalAlpha=1;return}
   const tp=i=>st.t!=='pen'||n<6?1:Math.min(1,.35+.16*i,st.done?.35+.16*(n-1-i):1),wd=i=>base*(.6+p[i*3+2]/125)*S*tp(i),MX=i=>(X(i-1)+X(i))/2,MY=i=>(Y(i-1)+Y(i))/2;
