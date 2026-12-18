@@ -81,6 +81,17 @@ h1{font-size:22px;font-weight:800;color:var(--navy);line-height:1.3}
 .exam b{display:block;color:var(--navy);font-size:14px}
 .exam small{color:var(--mut);font-size:12px}
 /* 오답노트 */
+.tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px;white-space:nowrap}
+.tbl th{background:var(--soft);color:var(--sub);font-size:12px;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--line2)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .acts{display:flex;gap:6px}
+.tbl .acts .btn{padding:5px 10px;font-size:12.5px;min-height:32px}
+.hard summary{display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;flex-wrap:wrap;list-style:none}
+.hard summary::-webkit-details-marker{display:none}
+.hard .hw{margin-left:auto;font-size:13px;color:var(--sub)}
+.hard .hw b{color:var(--no)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .stat b{display:block;font-size:26px;font-weight:800;color:var(--navy);line-height:1.2}
@@ -185,6 +196,7 @@ details.more .photos{margin-top:6px}
     <a href="#problems" id="nv-problems">기출문제</a>
     <a href="#notes" id="nv-notes">내 오답노트<span class="cnt" id="nv-cnt" hidden></span></a>
     <a href="#manage" id="nv-manage">문제 등록</a>
+    <a href="#teacher" id="nv-teacher" hidden>선생님</a>
   </nav>
   <span class="who" id="who" hidden></span>
 </div></header>
@@ -764,7 +776,8 @@ function modal(title,desc,text,okLabel,onOk){
   $('gn-img').hidden=true;$('m-text').hidden=false;$('m-copy').onclick=copyText;
   $('m-title').textContent=title;$('m-desc').textContent=desc;$('m-text').value=text;$('m-text').readOnly=!onOk;
   $('m-ok').textContent=okLabel||'';$('m-ok').hidden=!onOk;$('m-copy').hidden=!!onOk;
-  $('m-ok').onclick=()=>{try{onOk($('m-text').value);$('modal').classList.remove('on')}catch(e){toast('코드를 읽지 못했어요. 처음부터 끝까지 그대로 붙여 넣었는지 확인해 주세요.')}};
+  $('m-text').placeholder='';
+  $('m-ok').onclick=()=>{try{onOk($('m-text').value);$('modal').classList.remove('on')}catch(e){if(typeof e==='string')return toast(e);toast('코드를 읽지 못했어요. 처음부터 끝까지 그대로 붙여 넣었는지 확인해 주세요.')}};
   $('modal').classList.add('on');
 }
 $('m-close').onclick=()=>$('modal').classList.remove('on');
@@ -841,15 +854,103 @@ $('app').addEventListener('dragover',e=>{const z=e.target.closest?.('[data-drop]
 $('app').addEventListener('dragleave',e=>{e.target.closest?.('[data-drop]')?.classList.remove('drag')});
 $('app').addEventListener('drop',e=>{const z=e.target.closest?.('[data-drop]');if(!z)return;e.preventDefault();z.classList.remove('drag');addPhotos(z.dataset.drop,e.dataTransfer.files)});
 
+/* ───────── 화면: 선생님 관리 (is_teacher 계정만) ───────── */
+const T={loaded:false,loading:false,err:'',prof:[],rows:[],tab:'students',q:'',subj:'',sel:null,detail:null};
+async function fetchAll(mk){const out=[];for(let i=0;;i+=1000){const {data,error}=await mk().range(i,i+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)break}return out}
+async function loadTeacher(force){if(T.loading||(T.loaded&&!force))return;T.loading=true;T.err='';
+  try{T.prof=await fetchAll(()=>sb.from('ohdap_profile').select('user_id,sid,name,tries,is_teacher,updated_at').order('sid'));
+    T.rows=(await fetchAll(()=>sb.from('ohdap_notes').select('user_id,pid,updated_at,subj:data->snap->>subj,done:data->done,reasons:data->reasons'))).map(r=>({user_id:r.user_id,pid:r.pid,updated_at:r.updated_at,subj:r.subj??r.data?.snap?.subj,done:r.done??r.data?.done,reasons:r.reasons??r.data?.reasons??[]}));
+    T.loaded=true}catch(e){T.err=e.message||String(e)}
+  T.loading=false;if(cur()==='teacher')render(true)}
+const tdate=s=>{if(!s)return '-';const d=new Date(s);return `${d.getMonth()+1}.${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
+function viewTeacher(){
+  let h=`<h1>선생님 관리</h1><p class="lead">학생 계정과 오답노트를 한눈에 봐요. 학생들은 이 메뉴가 보이지 않아요.</p>`;
+  if(T.err)return h+`<div class="empty"><b>불러오지 못했어요</b>${esc(T.err)}<br><br><button class="btn" id="t-reload">다시 불러오기</button></div>`;
+  if(!T.loaded)return h+'<p class="lead">학생 정보를 불러오는 중…</p>';
+  if(T.detail)return h+teacherDetail();
+  const st=T.prof.filter(p=>!p.is_teacher);
+  h+=`<div class="tabs"><button data-ttab="students" class="${T.tab==='students'?'on':''}">학생 목록</button><button data-ttab="hard" class="${T.tab==='hard'?'on':''}">많이 틀린 문제</button></div>
+   <button class="btn" id="t-reload" style="margin-left:8px">새로고침</button>`;
+  const solved=st.reduce((a,p)=>a+Object.keys(p.tries||{}).length,0);
+  h+=`<div class="stats"><div class="stat"><b>${st.length}</b><small>가입한 학생</small></div><div class="stat"><b>${solved}</b><small>푼 문제 (전체 합)</small></div><div class="stat"><b style="color:var(--hl)">${T.rows.filter(r=>st.some(p=>p.user_id===r.user_id)).length}</b><small>오답노트 (전체 합)</small></div></div>`;
+  return h+(T.tab==='students'?teacherStudents(st):teacherHard(st));
+}
+function teacherStudents(st){
+  const q=T.q.trim(),list=st.filter(p=>!q||p.sid.includes(q)||p.name.includes(q));
+  let h=`<div class="filters"><input class="inp" id="t-q" style="max-width:240px" placeholder="학번이나 이름으로 찾기" value="${esc(T.q)}"></div>`;
+  if(!list.length)return h+'<div class="empty"><b>학생이 없어요</b>학생들이 가입하면 여기에 나와요.</div>';
+  h+='<div class="tbl-wrap"><table class="tbl"><thead><tr><th>학번</th><th>이름</th><th>푼 문제</th><th>틀림</th><th>오답노트</th><th>복습 완료</th><th>마지막 활동</th><th></th></tr></thead><tbody>';
+  for(const p of list){const tr=Object.values(p.tries||{}),ns=T.rows.filter(r=>r.user_id===p.user_id),last=[p.updated_at,...ns.map(r=>r.updated_at)].filter(Boolean).sort().pop();
+    h+=`<tr><td><b>${esc(p.sid)}</b></td><td>${esc(p.name)}</td><td>${tr.length}</td><td>${tr.filter(t=>t.ok===false).length}</td><td>${ns.length}</td><td>${ns.filter(r=>r.done).length}</td><td>${tdate(last)}</td>
+     <td class="acts"><button class="btn navy" data-tview="${esc(p.user_id)}">오답노트 보기</button><button class="btn" data-tpw="${esc(p.sid)}">비밀번호 초기화</button><button class="btn" data-tdel="${esc(p.sid)}" style="color:var(--no)">계정 삭제</button></td></tr>`}
+  return h+'</tbody></table></div><p class="hint" style="margin-top:10px">새 학생 가입을 막고 싶으면 Supabase의 Authentication → Sign In / Providers에서 ‘Allow new users to sign up’을 끄세요.</p>';
+}
+function teacherHard(st){
+  const agg={};for(const p of st)for(const [pid,t] of Object.entries(p.tries||{})){const a=agg[pid]||(agg[pid]={pid,n:0,w:0,rs:{}});a.n++;if(t.ok===false)a.w++}
+  for(const r of T.rows){if(!st.some(p=>p.user_id===r.user_id))continue;const a=agg[r.pid]||(agg[r.pid]={pid:r.pid,n:0,w:0,rs:{}});(r.reasons||[]).forEach(x=>a.rs[x]=(a.rs[x]||0)+1)}
+  let list=Object.values(agg).filter(a=>a.w>0).map(a=>({...a,p:P(a.pid)})).filter(a=>a.p&&(!T.subj||a.p.subj===T.subj));
+  list.sort((a,b)=>b.w-a.w||b.w/b.n-a.w/a.n);list=list.slice(0,40);
+  let h=`<div class="filters"><select id="t-subj" aria-label="과목"><option value="">모든 과목</option>${SUBJ.map(s=>`<option value="${s.k}" ${T.subj===s.k?'selected':''}>${esc(s.name)}</option>`).join('')}</select><span class="hint">틀린 학생이 많은 순서예요. 정답이 아직 없는 학평 문제는 채점이 안 돼서 빠져요.</span></div>`;
+  if(!list.length)return h+'<div class="empty"><b>아직 틀린 기록이 없어요</b>학생들이 문제를 풀면 여기에 모여요.</div>';
+  h+='<div class="list">'+list.map(a=>{const p=a.p,s=SM[p.subj],rs=Object.entries(a.rs).sort((x,y)=>y[1]-x[1]).slice(0,3);
+    return `<details class="card hard" style="--c:${s.c}"><summary><span class="num">${esc(p.no)}</span><span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span>
+      <span class="hw"><b>${a.w}명</b> 틀림 / ${a.n}명 풀이 (${Math.round(a.w/a.n*100)}%)</span></summary>
+      <div class="qbody">${rs.length?'<div class="hint">많이 고른 틀린 이유: '+rs.map(([r,c])=>`${esc(r)} ${c}명`).join(', ')+'</div>':''}${p.img?`<img class="qimg" src="${esc(p.img)}" alt="${esc(p.exam)} ${esc(p.no)}번" loading="lazy">`:esc(p.text)}${p.answer?`<div class="hint">정답 ${esc(ansTxt(p,p.answer))}</div>`:''}</div></details>`}).join('')+'</div>';
+  return h;
+}
+function teacherDetail(){
+  const d=T.detail,p=d.prof;let h=`<div class="row" style="margin-bottom:12px"><button class="btn" id="t-back">← 학생 목록</button><b style="font-size:17px;color:var(--navy)">${esc(p.sid)} ${esc(p.name)}</b><span class="hint">오답노트 ${d.notes?d.notes.length:'…'}개 · 읽기 전용</span></div>`;
+  if(!d.notes)return h+'<p class="lead">오답노트를 불러오는 중…</p>';
+  if(!d.notes.length)return h+'<div class="empty"><b>아직 오답노트가 없어요</b></div>';
+  return h+'<div class="list">'+d.notes.map(n=>{const q=n.snap,s=SM[q.subj]||SUBJ[0],k=esc(n.pid),last=(n.retries||[]).slice(-1)[0];
+    return `<article class="card note" style="--c:${s.c}"><div class="nhead"><span class="num">${esc(q.no??'')}</span><span class="src">${esc(q.exam)}</span><span class="tag">${esc(s.name)} · ${esc(q.unit)}</span>${n.done?'<span class="done-badge">복습 완료</span>':''}<span class="date">${esc(n.added)} 작성${n.wrong>1?` · ${n.wrong}번 틀림`:''}</span></div>
+     <div class="qbody">${esc(q.text)}${q.img?`<img class="qimg" src="${esc(q.img)}" alt="" loading="lazy">`:''}</div>
+     <div class="ansline">${n.my?`<span>학생 답 <span class="my">${esc(ansTxt(q,n.my))}</span></span>`:'<span class="hint">직접 담은 문제</span>'}${q.answer?`<span>정답 <span class="rt">${esc(ansTxt(q,q.answer))}</span></span>`:''}${(n.retries||[]).length?`<span>다시 풀기 ${n.retries.length}번${last?(last.ok?' · 마지막에 맞힘':' · 마지막에 틀림'):''}</span>`:''}</div>
+     <div class="write"><div><div class="lbl">틀린 이유</div><div class="hint">${(n.reasons||[]).length?n.reasons.map(esc).join(', '):'(선택 안 함)'}</div></div>
+      ${n.key?`<div><div class="lbl">핵심 개념</div><div>${esc(n.key)}</div></div>`:''}
+      ${n.ink&&n.ink.s&&n.ink.s.length?`<div><div class="lbl">손풀이</div><canvas class="ink" data-sink="${k}" style="margin-top:6px"></canvas></div>`:''}
+      ${n.memo?`<div><div class="lbl">메모</div><div class="preview">${esc(n.memo)}</div></div>`:''}
+      ${(n.photos||[]).length?`<div class="photos">${n.photos.map(src=>`<div class="ph"><img src="${esc(src)}" alt=""></div>`).join('')}</div>`:''}
+      ${!(n.reasons||[]).length&&!n.key&&!(n.ink&&n.ink.s&&n.ink.s.length)&&!n.memo&&!(n.photos||[]).length?'<div class="hint">아직 아무것도 쓰지 않았어요.</div>':''}</div></article>`}).join('')+'</div>';
+}
+function drawStatic(){if(!T.detail||!T.detail.notes)return;document.querySelectorAll('canvas[data-sink]').forEach(cv=>{const n=T.detail.notes.find(x=>x.pid===cv.dataset.sink);if(!n)return;
+  const ink=n.ink,r=devicePixelRatio||1,w=cv.clientWidth||600,k=w/1000;let my=0;ink.s.forEach(st=>{for(let i=1;i<st.p.length;i+=3)my=Math.max(my,st.p[i])});const H=Math.min(ink.h,Math.max(240,my+80));
+  cv.style.height=H*k+'px';cv.width=Math.round(w*r);cv.height=Math.round(H*k*r);
+  const x=cv.getContext('2d');x.setTransform(r,0,0,r,0,0);paintBg(x,w,H*k,k);ink.s.forEach(st=>seg(x,st,k,0))})}
+async function openStudent(uid){const prof=T.prof.find(p=>p.user_id===uid);if(!prof)return;T.detail={prof,notes:null};render();scrollTo(0,0);
+  try{const rows=await fetchAll(()=>sb.from('ohdap_notes').select('pid,data').eq('user_id',uid));if(T.detail?.prof!==prof)return;
+    T.detail.notes=rows.map(r=>Object.assign({pid:r.pid},r.data)).sort((a,b)=>String(b.last||'').localeCompare(String(a.last||'')))}
+  catch(e){toast('불러오지 못했어요: '+(e.message||e));T.detail=null}
+  if(cur()==='teacher')render(true)}
+function wireTeacher(){
+  if(!T.loaded&&!T.err)loadTeacher();
+  const q=$('t-q');if(q)q.oninput=()=>{T.q=q.value;const pos=q.selectionStart;render(true);const n=$('t-q');n.focus();n.setSelectionRange(pos,pos)};
+  const sj=$('t-subj');if(sj)sj.onchange=()=>{T.subj=sj.value;render(true)};
+  drawStatic();
+}
+async function teacherClick(b){const d=b.dataset;
+  if(d.ttab){T.tab=d.ttab;render(true);return true}
+  if(b.id==='t-reload'){T.loaded=false;T.err='';render(true);loadTeacher(true);return true}
+  if(b.id==='t-back'){T.detail=null;render();return true}
+  if(d.tview){openStudent(d.tview);return true}
+  if(d.tpw){const sid=d.tpw;modal(`${sid} 비밀번호 초기화`,'새 비밀번호를 적고 ‘바꾸기’를 누르세요 (6자 이상). 오답노트는 그대로 남아요. 바꾼 비밀번호를 학생에게 알려 주세요.','','바꾸기',t=>{const pw=t.trim();if(pw.length<6)throw '비밀번호는 6자 이상이에요';
+      sb.rpc('ohdap_reset_pw',{p_sid:sid,p_pw:pw}).then(({error})=>toast(error?'바꾸지 못했어요: '+error.message:`${sid} 비밀번호를 바꿨어요`))});
+    $('m-text').placeholder='새 비밀번호';return true}
+  if(d.tdel){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='계정 삭제'}},3000);return true}
+    const {error}=await sb.rpc('ohdap_delete_student',{p_sid:d.tdel});if(error){toast('지우지 못했어요: '+error.message);return true}
+    toast(`${d.tdel} 계정과 오답노트를 지웠어요`);T.loaded=false;render(true);loadTeacher(true);return true}
+  return false}
+
 /* ───────── 라우팅 & 그리기 ───────── */
-const VIEWS={problems:viewProblems,notes:viewNotes,manage:viewManage};
-function cur(){const h=location.hash.slice(1);return VIEWS[h]?h:'problems'}
+const VIEWS={problems:viewProblems,notes:viewNotes,manage:viewManage,teacher:viewTeacher};
+function cur(){const h=location.hash.slice(1);if(h==='teacher'&&!(me&&me.teacher))return 'problems';return VIEWS[h]?h:'problems'}
 function render(keepScroll){
   if(CFG.url&&CFG.key&&!me){if(sb)loginView();return}
   const v=cur(),y=scrollY;
   for(const k in VIEWS)$('nv-'+k).classList.toggle('on',k===v);
   $('app').innerHTML=VIEWS[v]();
   if(v==='manage')wireManage();
+  if(v==='teacher')wireTeacher();
   if(v==='notes')initPads();
   math($('app'));count();
   if(keepScroll)scrollTo(0,y);
@@ -872,6 +973,7 @@ $('app').addEventListener('change',async e=>{
 });
 $('app').addEventListener('click',e=>{
   const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
+  if(cur()==='teacher'&&(d.ttab||d.tview||d.tpw||d.tdel||/^t-/.test(b.id))){teacherClick(b);return}
   if(d.tab){ui.tab=d.tab;persistUI();render(true)}
   else if(d.subj){ui.subj=d.subj;ui.unit='';persistUI();render(true)}
   else if(d.unit!==undefined&&b.classList.contains('chip')&&!d.reason){ui.unit=d.unit;persistUI();render(true)}
@@ -951,7 +1053,7 @@ async function start(){
   try{
     let {data:prof,error}=await sb.from('ohdap_profile').select('*').eq('user_id',u.id).maybeSingle();if(error)throw error;
     if(!prof){const r=await sb.from('ohdap_profile').insert({user_id:u.id,sid:md.sid||'',name:md.name||'',tries:{}}).select().single();if(r.error)throw r.error;prof=r.data}
-    me={id:u.id,sid:prof.sid,name:prof.name};
+    me={id:u.id,sid:prof.sid,name:prof.name,teacher:!!prof.is_teacher};
     const {data:rows,error:e2}=await sb.from('ohdap_notes').select('pid,data').eq('user_id',u.id);if(e2)throw e2;
     // 이 기기에 로그인 전 써 둔 오답노트가 있으면 처음 한 번 옮긴다
     const local=load('ohdap.v1.notes',{}),localT=load('ohdap.v1.tries',{});
@@ -962,7 +1064,7 @@ async function start(){
     for(const n of Object.values(notes)){const q=BASE.find(p=>p.id===n.pid);if(q&&q.answer&&!n.snap.answer)n.snap.answer=q.answer}
     save(K.notes,notes);save(K.tries,tries);
   }catch(e){return loginView('서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요. ('+(e.message||e)+')')}
-  document.querySelector('nav').hidden=false;setWho();
+  document.querySelector('nav').hidden=false;$('nv-teacher').hidden=!me.teacher;setWho();
   onSaved=k=>{if(k===K.notes||k===K.tries)scheduleSync()};
   render();flush();
 }

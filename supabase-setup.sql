@@ -34,3 +34,5 @@ create policy "teacher reads notes" on public.ohdap_notes for select using (publ
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.ohdap_profile, public.ohdap_notes to authenticated;
 grant execute on function public.ohdap_is_teacher() to authenticated;
+
+-- 선생님 관리 화면 기능은 teacher-setup.sql 에 있어요.
