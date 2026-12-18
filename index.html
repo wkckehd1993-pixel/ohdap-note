@@ -699,10 +699,7 @@ function noteCard(n){
          <canvas class="ink" data-ink="${id}" aria-label="손풀이 칸"></canvas>
          <div class="row" style="margin-top:6px"><button class="btn" data-grow="${id}">풀이 칸 늘리기</button><span class="hint">손가락으로 화면을 움직이려면 풀이 칸 바깥을 밀어 주세요.</span></div>
        </div></div>
-     <div><div class="lbl">글로 메모 <small>버튼을 누르면 수식이 들어가요</small></div>
-       <div class="mtools">${MATHB.map(([lb,t],i)=>`<button class="mb" data-mb="${id}" data-i="${i}" title="${esc(t)}">${lb}</button>`).join('')}</div>
-       <textarea class="memo" style="margin-top:6px" data-field="memo" data-id="${id}" id="memo-${id}" placeholder="헷갈렸던 점, 다음에 주의할 점을 짧게 적어 보세요.">${esc(n.memo)}</textarea>
-       <div class="preview" id="pv-${id}" style="margin-top:6px">${n.memo.includes('$')?esc(n.memo):''}</div></div>
+     ${n.memo?`<div><div class="lbl">예전에 쓴 메모</div><div class="preview" style="margin-top:6px">${esc(n.memo)}</div></div>`:''}
      ${n.photos.length?`<div><div class="lbl">예전에 올린 사진</div><div class="photos" style="margin-top:6px">${n.photos.map((src,i)=>`<div class="ph"><img src="${esc(src)}" alt="손풀이 사진 ${i+1}"><button data-delph="${id}" data-i="${i}" aria-label="사진 삭제">×</button></div>`).join('')}</div></div>`:''}
      <div class="row"><span class="saved" id="sv-${id}">자동 저장돼요</span></div>
    </div>
