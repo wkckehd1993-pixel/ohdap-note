@@ -87,12 +87,15 @@ h1{font-size:22px;font-weight:800;color:var(--navy);line-height:1.3}
 .verdict.ok{background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok)}
 .verdict.no{background:color-mix(in srgb,var(--no) 10%,transparent);color:var(--no)}
 .verdict a{color:inherit;font-weight:800}
-/* 연도별 */
+/* 시험별: 연도 칩 → 그 해 시험을 달 순서로 */
 .exams{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-bottom:16px}
 .exam{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-align:left}
 .exam.on{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy) inset}
 .exam b{display:block;color:var(--navy);font-size:14px}
 .exam small{color:var(--mut);font-size:12px}
+.exam .mo{display:inline-block;min-width:30px;margin-right:6px;padding:1px 6px;border-radius:6px;background:var(--soft);color:var(--sub);font-size:11.5px;font-weight:700;text-align:center}
+.exam.on .mo{background:var(--navy);color:#fff}
+.years{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 12px}
 /* 오답노트 */
 .tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
 .tbl{width:100%;border-collapse:collapse;font-size:13.5px;white-space:nowrap}
@@ -6452,6 +6455,17 @@ function grade(p,a){
 function rerenderCard(id){const el=$('q-'+id),p=P(id);if(!el||!p)return;const w=document.createElement('div');w.innerHTML=qCard(p);const n=w.firstElementChild;el.replaceWith(n);math(n)}
 
 /* ───────── 화면: 기출문제 ───────── */
+// 시험 이름 → 시행 연도·달. 예: '2027학년도 6월 모평' → 2026년 6월, '2025년 3월 학평 가형' → 2025년 3월
+function examInfo(e){
+  let m;
+  if((m=e.match(/^(\d{4})학년도 수능 예시문항(.*)$/)))return{y:9999,m:0,ml:'예시',label:'수능 예시문항'+m[2],sub:m[1]+'학년도 · '};
+  if((m=e.match(/^(\d{4})년 (\d+)월 (학평)(.*)$/)))return{y:+m[1],m:+m[2],ml:m[2]+'월',label:'학평'+m[4],sub:'교육청 · '};
+  if((m=e.match(/^(\d{4})학년도 (\d+)월 (모평)(.*)$/)))return{y:m[1]-1,m:+m[2],ml:m[2]+'월',label:'모평'+m[4],sub:m[1]+'학년도 · '};
+  if((m=e.match(/^(\d{4})학년도 수능(.*)$/)))return{y:m[1]-1,m:11,ml:'11월',label:'수능'+m[2],sub:m[1]+'학년도 · '};
+  if((m=e.match(/^(\d{4})학년도 예비시행(.*)$/)))return{y:m[1]-2,m:5,ml:'5월',label:'수능 예비시행'+m[2],sub:m[1]+'학년도 · '};
+  if((m=e.match(/^(\d{4})/)))return{y:+m[1],m:12,ml:'기타',label:e,sub:''};
+  return{y:0,m:12,ml:'기타',label:e,sub:''};
+}
 function viewProblems(){
   const ps=allP();
   let h=`<h1>기출문제</h1><p class="lead">문제를 보고 오답노트에 담아 손으로 풀어 보세요. 정답은 '정답 보기'로 확인해요.</p>
@@ -6466,9 +6480,13 @@ function viewProblems(){
     list=inU.filter(p=>!ui.pts||p.pts==ui.pts);
     title=`${s.name}${ui.unit?' · '+ui.unit:''}${ui.pts?' · '+ui.pts+'점':''} 기출문제 ${list.length}문항`;
   }else{
-    const exams=[...new Set(ps.map(p=>p.exam))];
-    if(!exams.includes(ui.exam))ui.exam=exams[0]||'';
-    h+='<div class="exams">'+exams.map(e=>`<button class="exam ${ui.exam===e?'on':''}" data-exam="${esc(e)}"><b>${esc(e)}</b><small>${ps.filter(p=>p.exam===e).length}문항</small></button>`).join('')+'</div>';
+    // 시행한 해(달력 연도) 안에서 달 순서로: 학년도 시험(모평·수능)은 그 전 해에 시행
+    const exams=[...new Set(ps.map(p=>p.exam))].map((e,i)=>Object.assign({e,i},examInfo(e)));
+    exams.sort((a,b)=>b.y-a.y||a.m-b.m||a.i-b.i);
+    if(!exams.some(x=>x.e===ui.exam))ui.exam=exams[0]?exams[0].e:'';
+    const cur=exams.find(x=>x.e===ui.exam),years=[...new Set(exams.map(x=>x.y))];
+    h+='<div class="units years">'+years.map(y=>`<button class="chip ${cur&&cur.y===y?'on':''}" data-exam="${esc(exams.find(x=>x.y===y).e)}">${y===9999?'예시문항':y+'년'}</button>`).join('')+'</div>';
+    h+='<div class="exams">'+exams.filter(x=>cur&&x.y===cur.y).map(x=>`<button class="exam ${ui.exam===x.e?'on':''}" data-exam="${esc(x.e)}"><b><span class="mo">${esc(x.ml)}</span>${esc(x.label)}</b><small>${esc(x.sub)}${ps.filter(p=>p.exam===x.e).length}문항</small></button>`).join('')+'</div>';
     const inEx=ps.filter(p=>p.exam===ui.exam),ord=SUBJ.map(s=>s.k);
     const leg=inEx.some(p=>p.leg);
     const parts=leg?[['','전체'],...SUBJ.filter(s=>inEx.some(p=>p.subj===s.k)).map(s=>[s.k,s.name])]:[['','전체'],['common','공통'],...SUBJ.filter(s=>inEx.some(p=>p.subj===s.k&&p.no>22)).map(s=>[s.k,s.name])];
