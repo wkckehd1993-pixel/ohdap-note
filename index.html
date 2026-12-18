@@ -29,7 +29,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid #3b5bdb;outline-offset:2px}
 /* 상단바 */
-header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 96%,transparent);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 96%,transparent);border-bottom:1px solid var(--line);}
 .bar{max-width:980px;margin:0 auto;height:52px;display:flex;align-items:center;gap:14px;padding:0 16px}
 .logo{font-weight:800;font-size:16px;color:var(--navy);white-space:nowrap}
 nav{display:flex;gap:2px;margin-left:auto}
@@ -878,10 +878,19 @@ function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').fo
     if(pts.length>=2){const [a,c]=pts,cx=(a.x+c.x)/2-b.left,cy=(a.y+c.y)/2-b.top;gest={two:1,d0:Math.hypot(a.x-c.x,a.y-c.y)||1,z0:v.z,ix:cx/S()+v.ox,iy:cy/S()+v.oy}}
     else if(pts.length===1)gest={two:0,x:pts[0].x,y:pts[0].y};else gest=null};
   const scroller=()=>{const pad=cv.closest('.pad');return pad&&pad.classList.contains('full')?pad:null};
+  // 손가락으로 위아래 이동: 한 화면 그리기에 한 번만 움직이고, 손을 떼면 관성으로 미끄러지게
+  let pend=0,vel=0,lastT=0,iner=0;
+  const doScroll=d=>{const sc=scroller();if(sc)sc.scrollTop-=d;else window.scrollTo(0,scrollY-d)};
+  const flushScroll=()=>{sraf=0;if(pend){doScroll(pend);pend=0}};let sraf=0;
+  const addScroll=(dy,t)=>{pend+=dy;const dt=Math.max(1,t-lastT);vel=.8*(dy/dt)+.2*vel;lastT=t;if(!sraf)sraf=requestAnimationFrame(flushScroll)};
+  const stopIner=()=>{cancelAnimationFrame(iner);iner=0};
+  const startIner=()=>{if(performance.now()-lastT>80||Math.abs(vel)<.15)return;let v=vel,t0=performance.now();
+    const step=t=>{const dt=t-t0;t0=t;doScroll(v*dt);v*=Math.pow(.95,dt/16);iner=Math.abs(v)>.02?requestAnimationFrame(step):0};iner=requestAnimationFrame(step)};
   cv.addEventListener('pointerdown',e=>{
     if(e.pointerType==='pen'){setPenSeen();if(cur)endStroke(true);touches.clear();gest=null;e.preventDefault();startStroke(e);return}
     if(e.pointerType==='mouse'){if(!penSeen)toast('풀이는 애플펜슬로만 쓸 수 있어요');return}
     // 손가락·손바닥
+    stopIner();
     if(cur&&curId!==e.pointerId&&cur.pen)return; // 펜으로 쓰는 중엔 손바닥 무시
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(cur&&touches.size>1){endStroke(true)} // 손가락으로 쓰다가 두 손가락이 되면 그 획은 취소하고 확대로
@@ -893,9 +902,9 @@ function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').fo
     if(gest.two&&touches.size>=2){const [a,c]=[...touches.values()],cx=(a.x+c.x)/2-b.left,cy=(a.y+c.y)/2-b.top;v.z=gest.z0*Math.hypot(a.x-c.x,a.y-c.y)/gest.d0;clampV(cv);
       v.ox=gest.ix-cx/S();v.oy=gest.iy-cy/S();clampV(cv);if(!raf)raf=requestAnimationFrame(()=>{raf=0;repaint(cv)});return}
     if(!gest.two){const dx=e.clientX-gest.x,dy=e.clientY-gest.y;gest.x=e.clientX;gest.y=e.clientY;
-      if(v.z>1.01){const ox=v.ox,oy=v.oy;v.ox-=dx/S();v.oy-=dy/S();clampV(cv);const left=dy-(oy-v.oy)*S();if(Math.abs(left)>.5){const sc=scroller();sc?sc.scrollTop-=left:scrollBy(0,-left)}if(!raf)raf=requestAnimationFrame(()=>{raf=0;repaint(cv)})}
-      else{const sc=scroller();sc?sc.scrollTop-=dy:scrollBy(0,-dy)}}});
-  const up=e=>{if(cur&&e.pointerId===curId){endStroke(false);return}if(touches.delete(e.pointerId))startGest()};
+      if(v.z>1.01){const oy=v.oy;v.ox-=dx/S();v.oy-=dy/S();clampV(cv);const left=dy-(oy-v.oy)*S();if(Math.abs(left)>.5)addScroll(left,e.timeStamp);if(!raf)raf=requestAnimationFrame(()=>{raf=0;repaint(cv)})}
+      else addScroll(dy,e.timeStamp)}});
+  const up=e=>{if(cur&&e.pointerId===curId){endStroke(false);return}if(touches.delete(e.pointerId)){if(!touches.size&&gest&&!gest.two){flushScroll();startIner()}startGest()}};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{if(cur&&e.pointerId===curId)endStroke(false);touches.delete(e.pointerId);startGest()});
   cv.addEventListener('lostpointercapture',e=>{if(cur&&e.pointerId===curId)endStroke(false)});
   cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();const v=cv._v,b=cv.getBoundingClientRect(),ix=(e.clientX-b.left)/S()+v.ox,iy=(e.clientY-b.top)/S()+v.oy;
