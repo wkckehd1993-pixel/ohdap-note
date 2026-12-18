@@ -173,7 +173,7 @@ textarea.memo{min-height:120px;background-image:repeating-linear-gradient(transp
 .pad.full .growrow{display:flex!important}
 .pad.full{animation:none}
 body.padopen{overflow:hidden}
-canvas.ink{display:block;width:100%;touch-action:none;cursor:crosshair;background:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas.ink{display:block;width:100%;touch-action:pan-y;cursor:crosshair;background:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .mtools{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
 .mb{min-width:44px;height:38px;border:1px solid var(--line);border-radius:7px;background:var(--card);font-size:14px;padding:0 8px;font-family:'Times New Roman',serif}
 details.more summary{cursor:pointer;font-size:12.5px;font-weight:800;color:var(--navy);padding:4px 0;min-height:32px}
@@ -228,7 +228,6 @@ details.more .photos{margin-top:6px}
   <nav>
     <a href="#problems" id="nv-problems">기출문제</a>
     <a href="#notes" id="nv-notes">내 오답노트<span class="cnt" id="nv-cnt" hidden></span></a>
-    <a href="#manage" id="nv-manage">문제 등록</a>
     <a href="#teacher" id="nv-teacher" hidden>선생님</a>
   </nav>
   <span class="who" id="who" hidden></span>
@@ -860,10 +859,9 @@ function markTools(){document.querySelectorAll('.pt[data-tool]').forEach(b=>b.cl
   document.querySelectorAll('.ptools').forEach(t=>t.dataset.tool=tool.t)}
 function setPenSeen(){if(penSeen)return;penSeen=true;savePen();markTools()}
 function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').forEach(cv=>{drawPad(cv);if(cv._w)return;cv._w=1;
-  const id=cv.dataset.ink;let cur=null,curId=null,raf=0,base=null;const touches=new Map();let gest=null;
-  // iOS: 캔버스 위 터치가 화면 스크롤·확대·돋보기·글자 선택으로 새지 않게 막는다(이동·확대는 아래에서 직접 처리)
-  const block=e=>{if(e.cancelable)e.preventDefault()};
-  ['touchstart','touchmove','touchend','gesturestart','gesturechange','dblclick','contextmenu','selectstart'].forEach(t=>cv.addEventListener(t,block,{passive:false}));
+  const id=cv.dataset.ink;let cur=null,curId=null,raf=0,base=null,penT=0,gest=null;
+  // 손가락 한 개 = 아이패드 기본 스크롤(부드럽게). 펜슬·두 손가락·확대 중 이동·손바닥만 막고 직접 처리한다.
+  ['gesturestart','gesturechange','dblclick','contextmenu','selectstart'].forEach(t=>cv.addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false}));
   const S=()=>cv._k*cv._v.z;
   const pos=e=>{const b=cv.getBoundingClientRect(),s=S();let pr=e.pointerType==='pen'?(e.pressure||.5):.5;return[Math.round(((e.clientX-b.left)/s+cv._v.ox)*10)/10,Math.round(((e.clientY-b.top)/s+cv._v.oy)*10)/10,Math.round(pr*100)]};
   const erase=e=>{const [px,py]=pos(e),R=ER_W[tool.e]/S(),ink=inkOf(id),n=ink.s.length;
@@ -873,44 +871,34 @@ function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').fo
     else{x.setTransform(r,0,0,r,0,0);drawStroke(x,cur,S(),v.ox,v.oy)}};
   const startStroke=e=>{snap(id);cv.setPointerCapture?.(e.pointerId);curId=e.pointerId;
     if(tool.t==='eraser'){cur={erase:1};erase(e);return}
-    cur={t:tool.t,c:tool.t==='hl'?'#fab005':tool.c,w:tool.t==='hl'?HL_W[tool.w]:PEN_W[tool.w],p:pos(e),pen:e.pointerType==='pen'};
+    cur={t:tool.t,c:tool.t==='hl'?'#fab005':tool.c,w:tool.t==='hl'?HL_W[tool.w]:PEN_W[tool.w],p:pos(e)};
     if(cur.t==='hl'){base=document.createElement('canvas');base.width=cv.width;base.height=cv.height;base.getContext('2d').drawImage(cv,0,0)}live()};
-  const endStroke=cancel=>{if(!cur)return;const c=cur;cur=null;curId=null;
-    if(cancel){const h=hist[id];if(h&&h.length)inkOf(id).s=JSON.parse(h.pop());repaint(cv);return}
-    if(!c.erase){delete c._j;delete c.pen;inkOf(id).s.push(c)}repaint(cv);saveInk(id)};
-  const startGest=()=>{const pts=[...touches.values()],v=cv._v,b=cv.getBoundingClientRect();
-    if(pts.length>=2){const [a,c]=pts,cx=(a.x+c.x)/2-b.left,cy=(a.y+c.y)/2-b.top;gest={two:1,d0:Math.hypot(a.x-c.x,a.y-c.y)||1,z0:v.z,ix:cx/S()+v.ox,iy:cy/S()+v.oy}}
-    else if(pts.length===1)gest={two:0,x:pts[0].x,y:pts[0].y};else gest=null};
-  const scroller=()=>{const pad=cv.closest('.pad');return pad&&pad.classList.contains('full')?pad:null};
-  // 손가락으로 위아래 이동: 한 화면 그리기에 한 번만 움직이고, 손을 떼면 관성으로 미끄러지게
-  let pend=0,vel=0,lastT=0,iner=0;
-  const doScroll=d=>{const sc=scroller();if(sc)sc.scrollTop-=d;else window.scrollTo(0,scrollY-d)};
-  const flushScroll=()=>{sraf=0;if(pend){doScroll(pend);pend=0}};let sraf=0;
-  const addScroll=(dy,t)=>{pend+=dy;const dt=Math.max(1,t-lastT);vel=.8*(dy/dt)+.2*vel;lastT=t;if(!sraf)sraf=requestAnimationFrame(flushScroll)};
-  const stopIner=()=>{cancelAnimationFrame(iner);iner=0};
-  const startIner=()=>{if(performance.now()-lastT>80||Math.abs(vel)<.15)return;let v=vel,t0=performance.now();
-    const step=t=>{const dt=t-t0;t0=t;doScroll(v*dt);v*=Math.pow(.95,dt/16);iner=Math.abs(v)>.02?requestAnimationFrame(step):0};iner=requestAnimationFrame(step)};
+  const endStroke=()=>{if(!cur)return;const c=cur;cur=null;curId=null;penT=performance.now();
+    if(!c.erase){delete c._j;inkOf(id).s.push(c)}repaint(cv);saveInk(id)};
+  // 펜슬만 쓴다
   cv.addEventListener('pointerdown',e=>{
-    if(e.pointerType==='pen'){setPenSeen();if(cur)endStroke(true);touches.clear();gest=null;e.preventDefault();startStroke(e);return}
-    if(e.pointerType==='mouse'){if(!penSeen)toast('풀이는 애플펜슬로만 쓸 수 있어요');return}
-    // 손가락·손바닥
-    stopIner();
-    if(cur&&curId!==e.pointerId&&cur.pen)return; // 펜으로 쓰는 중엔 손바닥 무시
-    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(cur&&touches.size>1){endStroke(true)} // 손가락으로 쓰다가 두 손가락이 되면 그 획은 취소하고 확대로
-    if(touches.size===1&&fingerDraws()&&!cur){e.preventDefault();startStroke(e);return}
-    startGest()});
-  cv.addEventListener('pointermove',e=>{
-    if(cur&&e.pointerId===curId){if(cur.erase)return erase(e);const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const q of(ev.length?ev:[e]))cur.p.push(...pos(q));if(!raf)raf=requestAnimationFrame(live);return}
-    if(!touches.has(e.pointerId))return;touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!gest)return;const v=cv._v,b=cv.getBoundingClientRect();
-    if(gest.two&&touches.size>=2){const [a,c]=[...touches.values()],cx=(a.x+c.x)/2-b.left,cy=(a.y+c.y)/2-b.top;v.z=gest.z0*Math.hypot(a.x-c.x,a.y-c.y)/gest.d0;clampV(cv);
-      v.ox=gest.ix-cx/S();v.oy=gest.iy-cy/S();clampV(cv);if(!raf)raf=requestAnimationFrame(()=>{raf=0;repaint(cv)});return}
-    if(!gest.two){const dx=e.clientX-gest.x,dy=e.clientY-gest.y;gest.x=e.clientX;gest.y=e.clientY;
-      if(v.z>1.01){const oy=v.oy;v.ox-=dx/S();v.oy-=dy/S();clampV(cv);const left=dy-(oy-v.oy)*S();if(Math.abs(left)>.5)addScroll(left,e.timeStamp);if(!raf)raf=requestAnimationFrame(()=>{raf=0;repaint(cv)})}
-      else addScroll(dy,e.timeStamp)}});
-  const up=e=>{if(cur&&e.pointerId===curId){endStroke(false);return}if(touches.delete(e.pointerId)){if(!touches.size&&gest&&!gest.two){flushScroll();startIner()}startGest()}};
-  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{if(cur&&e.pointerId===curId)endStroke(false);touches.delete(e.pointerId);startGest()});
-  cv.addEventListener('lostpointercapture',e=>{if(cur&&e.pointerId===curId)endStroke(false)});
+    if(e.pointerType==='pen'){setPenSeen();if(cur)endStroke();gest=null;e.preventDefault();startStroke(e);return}
+    if(e.pointerType==='mouse'&&e.button===0)toast('풀이는 애플펜슬로만 쓸 수 있어요')});
+  cv.addEventListener('pointermove',e=>{if(!cur||e.pointerId!==curId)return;if(cur.erase)return erase(e);
+    const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const q of(ev.length?ev:[e]))cur.p.push(...pos(q));if(!raf)raf=requestAnimationFrame(live)});
+  const up=e=>{if(cur&&e.pointerId===curId)endStroke()};
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>cv.addEventListener(t,up));
+  // 터치: 펜슬·손바닥·두 손가락·확대 중 한 손가락은 기본 스크롤을 막는다
+  const fingers=e=>[...e.touches].filter(t=>t.touchType!=='stylus'&&!((t.radiusX||0)>28));
+  const penBusy=()=>cur||performance.now()-penT<600;
+  const pinchStart=e=>{const f=fingers(e),b=cv.getBoundingClientRect(),v=cv._v;
+    if(f.length>=2){const [a,c]=f,cx=(a.clientX+c.clientX)/2-b.left,cy=(a.clientY+c.clientY)/2-b.top;gest={two:1,d0:Math.hypot(a.clientX-c.clientX,a.clientY-c.clientY)||1,z0:v.z,ix:cx/S()+v.ox,iy:cy/S()+v.oy}}
+    else if(f.length===1&&v.z>1.01)gest={two:0,x:f[0].clientX,y:f[0].clientY};else gest=null};
+  cv.addEventListener('touchstart',e=>{const stylus=[...e.changedTouches].some(t=>t.touchType==='stylus'),palm=[...e.changedTouches].some(t=>(t.radiusX||0)>28);
+    if(stylus||palm||penBusy()){if(e.cancelable)e.preventDefault();return}
+    pinchStart(e);if(gest&&e.cancelable)e.preventDefault()},{passive:false});
+  cv.addEventListener('touchmove',e=>{const stylus=[...e.touches].some(t=>t.touchType==='stylus');
+    if(stylus||penBusy()){if(e.cancelable)e.preventDefault();return}
+    if(!gest)return;if(e.cancelable)e.preventDefault();const v=cv._v,b=cv.getBoundingClientRect(),f=fingers(e);
+    if(gest.two&&f.length>=2){const [a,c]=f,cx=(a.clientX+c.clientX)/2-b.left,cy=(a.clientY+c.clientY)/2-b.top;v.z=gest.z0*Math.hypot(a.clientX-c.clientX,a.clientY-c.clientY)/gest.d0;clampV(cv);v.ox=gest.ix-cx/S();v.oy=gest.iy-cy/S();clampV(cv)}
+    else if(!gest.two&&f.length===1){v.ox-=(f[0].clientX-gest.x)/S();v.oy-=(f[0].clientY-gest.y)/S();gest.x=f[0].clientX;gest.y=f[0].clientY;clampV(cv)}
+    if(!raf)raf=requestAnimationFrame(()=>{raf=0;repaint(cv)})},{passive:false});
+  const tend=e=>{if(gest)pinchStart(e)};cv.addEventListener('touchend',tend);cv.addEventListener('touchcancel',tend);
   cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();const v=cv._v,b=cv.getBoundingClientRect(),ix=(e.clientX-b.left)/S()+v.ox,iy=(e.clientY-b.top)/S()+v.oy;
     v.z*=Math.exp(-e.deltaY/200);clampV(cv);v.ox=ix-(e.clientX-b.left)/S();v.oy=iy-(e.clientY-b.top)/S();clampV(cv);repaint(cv)},{passive:false});
 })}
@@ -1053,7 +1041,7 @@ async function teacherClick(b){const d=b.dataset;
   return false}
 
 /* ───────── 라우팅 & 그리기 ───────── */
-const VIEWS={problems:viewProblems,notes:viewNotes,manage:viewManage,teacher:viewTeacher};
+const VIEWS={problems:viewProblems,notes:viewNotes,teacher:viewTeacher}; // 문제 등록 화면은 사용자 요청으로 뺌(기출은 PDF로 넣음)
 function cur(){const h=location.hash.slice(1);if(h==='teacher'&&!(me&&me.teacher))return 'problems';return VIEWS[h]?h:'problems'}
 function render(keepScroll){
   if(CFG.url&&CFG.key&&!me){if(sb)loginView();return}
