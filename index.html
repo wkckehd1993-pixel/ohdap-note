@@ -750,6 +750,7 @@ function noteCard(n){
            <span class="sp"></span>
            <button class="pt" data-undo="${id}" title="되돌리기" aria-label="되돌리기" style="font-size:18px">↶</button>
            <button class="pt" data-clear="${id}" title="모두 지우기">모두 지우기</button>
+           <button class="pt" data-snap="1" title="선을 긋고 펜을 잠깐 멈추면 반듯한 직선으로">📏 직선</button>
            <button class="pt" data-zoom="${id}" title="두 손가락으로 벌리면 확대돼요. 누르면 원래 크기로">100%</button>
            <button class="pt qt" data-qtoggle="1" title="문제 그림 접기/펴기">문제 접기</button>
            <button class="pt big" data-full="${id}" title="풀이 칸을 화면 가득 크게">⤢ 크게</button>
@@ -838,7 +839,7 @@ const copyText=async()=>{try{await navigator.clipboard.writeText($('m-text').val
 // 펜슬을 한 번 쓰면 그 뒤로 손가락·손바닥은 선을 긋지 않고, 한 손가락=이동, 두 손가락=확대에만 쓴다.
 const PEN_W={s:1.3,m:2.1,l:3.4},HL_W={s:12,m:18,l:28},ER_W={s:8,m:16,l:32};
 const PK='ohdap.v1.pen';
-let tool=Object.assign({t:'pen',c:'#1a1a1a',w:'m',e:'m'},load(PK,{}).tool||{}),penSeen=!!load(PK,{}).penSeen,finger=load(PK,{}).finger||'auto';
+let tool=Object.assign({t:'pen',c:'#1a1a1a',w:'m',e:'m',snap:true},load(PK,{}).tool||{}),penSeen=!!load(PK,{}).penSeen,finger=load(PK,{}).finger||'auto';
 const hist={},inkT={};
 const savePen=()=>{try{localStorage.setItem(PK,JSON.stringify({tool,penSeen,finger}))}catch(e){}};
 const fingerDraws=()=>false; // 손가락·마우스는 쓰지 않음: 펜슬로만 쓴다
@@ -852,7 +853,7 @@ function drawStroke(x,st,S,ox,oy){const p=st.p,n=p.length/3,X=i=>(p[i*3]-ox)*S,Y
   x.lineCap='round';x.lineJoin='round';x.strokeStyle=st.c;x.fillStyle=st.c;
   if(st.t==='hl'){x.globalAlpha=.35;x.lineWidth=base*S;x.beginPath();x.moveTo(X(0),Y(0));
     for(let i=1;i<n-1;i++)x.quadraticCurveTo(X(i),Y(i),(X(i)+X(i+1))/2,(Y(i)+Y(i+1))/2);if(n>1)x.lineTo(X(n-1),Y(n-1));else x.lineTo(X(0)+.1,Y(0));x.stroke();x.globalAlpha=1;return}
-  const wd=i=>base*(.6+p[i*3+2]/125)*S,MX=i=>(X(i-1)+X(i))/2,MY=i=>(Y(i-1)+Y(i))/2;
+  const tp=i=>st.t!=='pen'||n<6?1:Math.min(1,.35+.16*i,st.done?.35+.16*(n-1-i):1),wd=i=>base*(.6+p[i*3+2]/125)*S*tp(i),MX=i=>(X(i-1)+X(i))/2,MY=i=>(Y(i-1)+Y(i))/2;
   if(n===1){if(st.done){x.beginPath();x.arc(X(0),Y(0),wd(0)/2,0,7);x.fill()}return}
   for(let j=st._j||0;j<n-1;j++){x.lineWidth=(wd(j)+wd(j+1))/2;x.beginPath();
     if(j===0){x.moveTo(X(0),Y(0));x.lineTo(MX(1),MY(1))}else{x.moveTo(MX(j),MY(j));x.quadraticCurveTo(X(j),Y(j),MX(j+1),MY(j+1))}x.stroke()}
@@ -872,6 +873,7 @@ function snap(id){(hist[id]||(hist[id]=[])).push(JSON.stringify(inkOf(id).s));if
 function markTools(){document.querySelectorAll('.pt[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool.t&&(tool.t!=='pen'||b.dataset.color===tool.c)));
   const cur=tool.t==='eraser'?tool.e:tool.w;document.querySelectorAll('.pt[data-size]').forEach(b=>b.classList.toggle('on',b.dataset.size===cur));
   document.querySelectorAll('.pt[data-finger]').forEach(b=>{const d=fingerDraws();b.textContent=d?'✋ 쓰기':'✋ 이동';b.classList.toggle('on',d)});
+  document.querySelectorAll('.pt[data-snap]').forEach(b=>b.classList.toggle('on',!!tool.snap));
   document.querySelectorAll('.ptools').forEach(t=>t.dataset.tool=tool.t)}
 function setPenSeen(){if(penSeen)return;penSeen=true;savePen();markTools()}
 function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').forEach(cv=>{drawPad(cv);if(cv._w)return;cv._w=1;
@@ -883,20 +885,34 @@ function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').fo
   const erase=e=>{const [px,py]=pos(e),R=ER_W[tool.e]/S(),ink=inkOf(id),n=ink.s.length;
     ink.s=ink.s.filter(st=>{for(let i=0;i<st.p.length;i+=3)if(Math.hypot(st.p[i]-px,st.p[i+1]-py)<R+strokeW(st)/2)return false;return true});if(ink.s.length!==n){repaint(cv);saveInk(id)}};
   const live=()=>{raf=0;if(!cur||cur.erase)return;const x=ctxOf(cv),r=cv._r,v=cv._v;
-    if(cur.t==='hl'){x.setTransform(1,0,0,1,0,0);x.drawImage(base,0,0);x.setTransform(r,0,0,r,0,0);drawStroke(x,cur,S(),v.ox,v.oy)}
+    if(cur.t==='hl'||cur.snapped){x.setTransform(1,0,0,1,0,0);x.drawImage(base,0,0);x.setTransform(r,0,0,r,0,0);cur._j=0;drawStroke(x,cur.snapped?Object.assign({},cur,{done:1,_j:0}):cur,S(),v.ox,v.oy)}
     else{x.setTransform(r,0,0,r,0,0);drawStroke(x,cur,S(),v.ox,v.oy)}};
   const startStroke=e=>{snap(id);cv.setPointerCapture?.(e.pointerId);curId=e.pointerId;
     if(tool.t==='eraser'){cur={erase:1};erase(e);return}
     cur={t:tool.t,c:tool.t==='hl'?'#fab005':tool.c,w:tool.t==='hl'?HL_W[tool.w]:PEN_W[tool.w],p:pos(e)};
-    if(cur.t==='hl'){base=document.createElement('canvas');base.width=cv.width;base.height=cv.height;base.getContext('2d').drawImage(cv,0,0)}live()};
-  const endStroke=()=>{if(!cur)return;const c=cur;cur=null;curId=null;penT=performance.now();
-    if(!c.erase){delete c._j;inkOf(id).s.push(c)}repaint(cv);saveInk(id)};
+    base=document.createElement('canvas');base.width=cv.width;base.height=cv.height;base.getContext('2d').drawImage(cv,0,0);cur._raw=cur.p.slice(0,2);anchor=cur.p.slice(0,2);live()};
+  const endStroke=()=>{clearTimeout(holdT);if(!cur)return;const c=cur;cur=null;curId=null;penT=performance.now();
+    if(!c.erase&&!c.snapped&&c._raw){const n=c.p.length;if(Math.hypot(c.p[n-3]-c._raw[0],c.p[n-2]-c._raw[1])>.5)c.p.push(c._raw[0],c._raw[1],c.p[n-1])}
+    if(!c.erase){delete c._j;delete c._raw;delete c.snapped;inkOf(id).s.push(c)}repaint(cv);saveInk(id)};
   // 펜슬만 쓴다
   cv.addEventListener('pointerdown',e=>{
     if(e.pointerType==='pen'){setPenSeen();if(cur)endStroke();gest=null;e.preventDefault();startStroke(e);return}
     if(e.pointerType==='mouse'&&e.button===0)toast('풀이는 애플펜슬로만 쓸 수 있어요')});
+  // 손떨림 보정: 새 점을 바로 쓰지 않고 이전 점 쪽으로 살짝 당겨서(지연 필터) 떨림을 편다
+  let holdT=0,anchor=null;
+  const trySnap=()=>{if(!cur||cur.erase||!tool.snap||cur.snapped)return;const p=cur.p,n=p.length/3;if(n<4)return;
+    const x0=p[0],y0=p[1],x1=cur._raw[0],y1=cur._raw[1],L=Math.hypot(x1-x0,y1-y0);if(L<25)return;
+    let dev=0;for(let i=0;i<n;i++)dev=Math.max(dev,Math.abs((x1-x0)*(y0-p[i*3+1])-(x0-p[i*3])*(y1-y0))/L);
+    if(dev>Math.max(5,L*.08))return;let pr=0;for(let i=0;i<n;i++)pr+=p[i*3+2];pr=Math.round(pr/n);
+    cur.snapped=1;cur.p=[x0,y0,pr,x1,y1,pr];if(!raf)raf=requestAnimationFrame(live)};
   cv.addEventListener('pointermove',e=>{if(!cur||e.pointerId!==curId)return;if(cur.erase)return erase(e);
-    const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const q of(ev.length?ev:[e]))cur.p.push(...pos(q));if(!raf)raf=requestAnimationFrame(live)});
+    const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];const s0=S(),a=Math.min(.6,Math.max(.28,.45*s0));
+    for(const q of(ev.length?ev:[e])){const rp=pos(q);cur._raw=rp;
+      if(cur.snapped){cur.p[3]=rp[0];cur.p[4]=rp[1];continue}
+      const n=cur.p.length,lx=cur.p[n-3],ly=cur.p[n-2],sx=lx+(rp[0]-lx)*a,sy=ly+(rp[1]-ly)*a;
+      if(Math.hypot(sx-lx,sy-ly)*s0<.6)continue;cur.p.push(Math.round(sx*10)/10,Math.round(sy*10)/10,Math.round(cur.p[n-1]*.6+rp[2]*.4))}
+    if(tool.snap&&!cur.snapped){const r=cur._raw;if(!anchor||Math.hypot(r[0]-anchor[0],r[1]-anchor[1])*s0>3){anchor=r.slice(0,2);clearTimeout(holdT);holdT=setTimeout(trySnap,450)}}
+    if(!raf)raf=requestAnimationFrame(live)});
   const up=e=>{if(cur&&e.pointerId===curId)endStroke()};
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>cv.addEventListener(t,up));
   // 터치: 펜슬·손바닥·두 손가락·확대 중 한 손가락은 기본 스크롤을 막는다
@@ -1117,6 +1133,7 @@ $('app').addEventListener('click',e=>{
   else if(d.clear){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 지워져요';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='모두 지우기'}},2500);return}
     delete b.dataset.sure;b.textContent='모두 지우기';snap(d.clear);inkOf(d.clear).s=[];drawPad(document.querySelector(`canvas[data-ink="${d.clear}"]`));saveInk(d.clear)}
   else if(d.full){togglePad(b.closest('.pad'))}
+  else if(d.snap){tool.snap=!tool.snap;savePen();markTools();toast(tool.snap?'직선 보정 켬: 선을 긋고 펜을 잠깐 멈추면 반듯해져요':'직선 보정 끔')}
   else if(d.qtoggle){const pad=b.closest('.pad'),on=pad.classList.toggle('noq');b.textContent=on?'문제 보기':'문제 접기';drawPad(pad.querySelector('canvas[data-ink]'))}
   else if(d.grow){const ik=inkOf(d.grow);if(ik.h>=MAXH)return toast('더 늘릴 수 없어요. 이 풀이 칸이 가장 긴 길이예요.');ik.h=Math.min(MAXH,ik.h+400);drawPad(document.querySelector(`canvas[data-ink="${d.grow}"]`));saveInk(d.grow)}
   else if(d.mb){insertMath(d.mb,MATHB[+d.i][1])}
