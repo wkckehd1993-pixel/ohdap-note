@@ -163,6 +163,9 @@ textarea.memo{min-height:120px;background-image:repeating-linear-gradient(transp
 .pad.full .padq{display:block;padding:8px 12px;border-bottom:1px solid #eee;background:#fff}
 .pad.full .padq img{display:block;width:100%;max-width:560px}
 .pad.full .row{padding:8px 12px}
+.growrow{display:none!important}
+.pad.full .growrow{display:flex!important}
+.pad.full{animation:none}
 body.padopen{overflow:hidden}
 canvas.ink{display:block;width:100%;touch-action:none;cursor:crosshair;background:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 canvas.ink.pen{touch-action:pan-y pinch-zoom}
@@ -728,7 +731,7 @@ function noteCard(n){
          </div>
          <div class="padq">${p.img?`<img src="${esc(p.img)}" alt="${esc(p.exam)} ${esc(p.no)}번 문제">`:`<div class="qbody">${esc(p.text)}</div>`}</div>
          <canvas class="ink" data-ink="${id}" aria-label="손풀이 칸"></canvas>
-         <div class="row" style="margin-top:6px"><button class="btn" data-grow="${id}">풀이 칸 늘리기</button><span class="hint">손가락으로 화면을 움직이려면 풀이 칸 바깥을 밀어 주세요.</span></div>
+         <div class="row growrow"><button class="btn" data-grow="${id}">아래에 쓸 공간 더 만들기</button></div>
        </div></div>
      ${n.memo?`<div><div class="lbl">예전에 쓴 메모</div><div class="preview" style="margin-top:6px">${esc(n.memo)}</div></div>`:''}
      ${n.photos.length?`<div><div class="lbl">예전에 올린 사진</div><div class="photos" style="margin-top:6px">${n.photos.map((src,i)=>`<div class="ph"><img src="${esc(src)}" alt="손풀이 사진 ${i+1}"><button data-delph="${id}" data-i="${i}" aria-label="사진 삭제">×</button></div>`).join('')}</div></div>`:''}
@@ -838,11 +841,17 @@ function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').fo
   const end=()=>{if(!cur)return;if(!cur.erase){inkOf(id).s.push(cur)}cur=null;saveInk(id)};
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end);
 })}
-function togglePad(pad,force){const on=force!==undefined?force:!pad.classList.contains('full');pad.classList.toggle('full',on);document.body.classList.toggle('padopen',on);
-  const b=pad.querySelector('[data-full]');b.textContent=on?'✕ 닫기':'⤢ 크게 쓰기';b.classList.toggle('on',on);
-  const cv=pad.querySelector('canvas[data-ink]'),ink=inkOf(cv.dataset.ink);
-  if(on){const need=Math.ceil((innerHeight-pad.querySelector('.ptools').offsetHeight)/((pad.clientWidth||600)/1000))+200;if(ink.h<need){ink.h=Math.ceil(need/100)*100;saveInk(cv.dataset.ink)}pad.scrollTop=0}
-  drawPad(cv);if(!on)pad.closest('.note')?.scrollIntoView({block:'start'})}
+function togglePad(pad,force){const on=force!==undefined?force:!pad.classList.contains('full');if(on===pad.classList.contains('full')||pad._anim)return;
+  const b=pad.querySelector('[data-full]'),cv=pad.querySelector('canvas[data-ink]'),ink=inkOf(cv.dataset.ink);
+  const clip=r=>`inset(${Math.max(0,r.top)}px ${Math.max(0,innerWidth-r.right)}px ${Math.max(0,innerHeight-r.bottom)}px ${Math.max(0,r.left)}px round 10px)`;
+  const slow=!matchMedia('(prefers-reduced-motion: reduce)').matches,opt={duration:slow?320:1,easing:'cubic-bezier(.2,.8,.2,1)'};
+  if(on){const r=pad.getBoundingClientRect(),ph=document.createElement('div');ph.className='padph';ph.style.height=r.height+'px';pad.before(ph);pad._ph=ph;
+    pad.classList.add('full');document.body.classList.add('padopen');b.textContent='✕ 닫기';b.classList.add('on');pad.scrollTop=0;
+    const need=Math.ceil(innerHeight/((pad.clientWidth||600)/1000))+200;if(ink.h<need){ink.h=Math.ceil(need/100)*100;saveInk(cv.dataset.ink)}
+    drawPad(cv);pad._anim=pad.animate([{clipPath:clip(r)},{clipPath:'inset(0px 0px 0px 0px round 0px)'}],opt);pad._anim.onfinish=()=>{pad._anim=null}}
+  else{const ph=pad._ph,r=ph?ph.getBoundingClientRect():{top:innerHeight/3,bottom:innerHeight*2/3,left:20,right:innerWidth-20};
+    pad._anim=pad.animate([{clipPath:'inset(0px 0px 0px 0px round 0px)'},{clipPath:clip(r)}],opt);
+    pad._anim.onfinish=()=>{pad._anim=null;pad.classList.remove('full');document.body.classList.remove('padopen');b.textContent='⤢ 크게 쓰기';b.classList.remove('on');if(ph)ph.remove();pad._ph=null;drawPad(cv)}}}
 addEventListener('keydown',e=>{if(e.key==='Escape'){const p=document.querySelector('.pad.full');if(p)togglePad(p,false)}});
 addEventListener('hashchange',()=>document.body.classList.remove('padopen'));
 let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>document.querySelectorAll('canvas[data-ink]').forEach(drawPad),150)});
