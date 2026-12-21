@@ -7329,6 +7329,7 @@ function noteCard(n){
            <span class="sp"></span>
            <button class="pt" data-undo="${id}" title="되돌리기" aria-label="되돌리기" style="font-size:18px">↶</button>
            <button class="pt" data-clear="${id}" title="모두 지우기">모두 지우기</button>
+           <button class="pt" data-axes="${id}" title="보이는 칸 가운데에 x축·y축 그리기 (지우개·되돌리기 가능)">📈 축</button>
            <button class="pt" data-snap="1" title="선이나 원을 그리고 펜을 잠깐 멈추면 반듯한 직선·원으로">📏 직선·원</button>
            <button class="pt" data-zoom="${id}" title="두 손가락으로 벌리면 확대돼요. 누르면 원래 크기로">100%</button>
            <button class="pt qt" data-qtoggle="1" title="문제 그림 접기/펴기">문제 접기</button>
@@ -7551,6 +7552,15 @@ function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').fo
   cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();const v=cv._v,b=cv.getBoundingClientRect(),ix=(e.clientX-b.left)/S()+v.ox,iy=(e.clientY-b.top)/S()+v.oy;
     v.z*=Math.exp(-e.deltaY/200);clampV(cv);v.ox=ix-(e.clientX-b.left)/S();v.oy=iy-(e.clientY-b.top)/S();clampV(cv);repaint(cv)},{passive:false});
 })}
+// 좌표축: 지금 보이는 곳 가운데에 x축·y축(화살표, x·y·O 글자)을 보통 획으로 넣는다 → 지우개·되돌리기 그대로 됨
+function addAxes(id){const cv=document.querySelector(`canvas[data-ink="${id}"]`);if(!cv)return;const v=cv._v||{z:1,ox:0,oy:0},s=cv._k*v.z,
+  vw=1000/v.z,vh=(cv._H||inkOf(id).h*cv._k)/s,W=Math.min(vw*.7,520),H=Math.min(vh*.62,W*.85),cx=v.ox+vw/2,cy=v.oy+vh/2,
+  L=(...a)=>{const p=[];for(let i=0;i<a.length;i+=2)p.push(Math.round(a[i]*10)/10,Math.round(a[i+1]*10)/10,50);return{t:'pen',c:tool.c,w:PEN_W.s,sh:'a',p}};
+  const x0=cx-W/2,x1=cx+W/2,y0=cy+H/2,y1=cy-H/2,ox=cx-W*.15,oy=cy+H*.15,ar=9,f=11;
+  const O=[];for(let k=0;k<=36;k++){const t=k/36*2*Math.PI;O.push(ox-14+6*Math.cos(t),oy+15+8*Math.sin(t))}
+  snap(id);inkOf(id).s.push(L(x0,oy,x1,oy),L(x1-ar,oy-ar*.6,x1,oy,x1-ar,oy+ar*.6),L(ox,y0,ox,y1),L(ox-ar*.6,y1+ar,ox,y1,ox+ar*.6,y1+ar),
+    L(x1-f,oy+8,x1-f+10,oy+20),L(x1-f+10,oy+8,x1-f,oy+20),L(ox+8,y1-2,ox+13,y1+8),L(ox+18,y1-2,ox+10,y1+16),L(...O));
+  drawPad(cv);saveInk(id);toast('좌표축을 넣었어요. 필요 없으면 ↶ 되돌리기')}
 function togglePad(pad,force){const on=force!==undefined?force:!pad.classList.contains('full');if(on===pad.classList.contains('full')||pad._anim)return;
   const b=pad.querySelector('.ptools [data-full]'),cv=pad.querySelector('canvas[data-ink]'),ink=inkOf(cv.dataset.ink);
   const clip=r=>`inset(${Math.max(0,r.top)}px ${Math.max(0,innerWidth-r.right)}px ${Math.max(0,innerHeight-r.bottom)}px ${Math.max(0,r.left)}px round 10px)`;
@@ -7745,6 +7755,7 @@ $('app').addEventListener('click',e=>{
   else if(d.clear){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 지워져요';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='모두 지우기'}},2500);return}
     delete b.dataset.sure;b.textContent='모두 지우기';snap(d.clear);inkOf(d.clear).s=[];drawPad(document.querySelector(`canvas[data-ink="${d.clear}"]`));saveInk(d.clear)}
   else if(d.full){togglePad(b.closest('.pad'))}
+  else if(d.axes){addAxes(d.axes)}
   else if(d.snap){tool.snap=!tool.snap;savePen();markTools();toast(tool.snap?'직선·원 보정 켬: 선이나 원을 그리고 펜을 잠깐 멈추면 반듯해져요':'직선·원 보정 끔')}
   else if(d.qtoggle){const pad=b.closest('.pad'),on=pad.classList.toggle('noq');b.textContent=on?'문제 보기':'문제 접기';drawPad(pad.querySelector('canvas[data-ink]'))}
   else if(d.grow){const ik=inkOf(d.grow);if(ik.h>=MAXH)return toast('더 늘릴 수 없어요. 이 풀이 칸이 가장 긴 길이예요.');ik.h=Math.min(MAXH,ik.h+400);drawPad(document.querySelector(`canvas[data-ink="${d.grow}"]`));saveInk(d.grow)}
