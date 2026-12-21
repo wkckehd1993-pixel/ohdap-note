@@ -7507,7 +7507,7 @@ function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').fo
   // 손떨림 보정: 새 점을 바로 쓰지 않고 이전 점 쪽으로 살짝 당겨서(지연 필터) 떨림을 편다
   let holdT=0,anchor=null;
   const trySnap=()=>{if(!cur||cur.erase||!tool.snap||cur.snapped)return;const p=cur.p,n=p.length/3;if(n<4)return;
-    const x0=p[0],y0=p[1],x1=cur._raw[0],y1=cur._raw[1],L=Math.hypot(x1-x0,y1-y0);if(L<25)return;
+    const x0=p[0],y0=p[1],x1=cur._raw[0],y1=cur._raw[1],L=Math.hypot(x1-x0,y1-y0);if(L<25)return tryOval();
     let dev=0;for(let i=0;i<n;i++)dev=Math.max(dev,Math.abs((x1-x0)*(y0-p[i*3+1])-(x0-p[i*3])*(y1-y0))/L);
     if(dev>Math.max(5,L*.08))return tryOval();let pr=0;for(let i=0;i<n;i++)pr+=p[i*3+2];pr=Math.round(pr/n);
     cur.snapped=1;cur.p=[x0,y0,pr,x1,y1,pr];if(!raf)raf=requestAnimationFrame(live)};
