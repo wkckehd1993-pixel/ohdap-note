@@ -9199,7 +9199,7 @@ function noteCard(n){
            <span class="sp"></span>
            <button class="pt" data-undo="${id}" title="되돌리기" aria-label="되돌리기" style="font-size:18px">↶</button>
            <button class="pt" data-clear="${id}" title="모두 지우기">모두 지우기</button>
-           <button class="pt" data-axes="${id}" title="보이는 칸 가운데에 x축·y축 그리기 (지우개·되돌리기 가능)">📈 축</button>
+           <button class="pt" data-axes="${id}" title="누를 때마다 x축·y축을 하나씩 그리기 (지우개·되돌리기 가능)">📈 축</button>
            <button class="pt" data-snap="1" title="선이나 원을 그리고 펜을 잠깐 멈추면 반듯한 직선·원으로">📏 직선·원</button>
            <button class="pt" data-zoom="${id}" title="두 손가락으로 벌리면 확대돼요. 누르면 원래 크기로">100%</button>
            <button class="pt qt" data-qtoggle="1" title="문제 그림 접기/펴기">문제 접기</button>
@@ -9422,15 +9422,33 @@ function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').fo
   cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();const v=cv._v,b=cv.getBoundingClientRect(),ix=(e.clientX-b.left)/S()+v.ox,iy=(e.clientY-b.top)/S()+v.oy;
     v.z*=Math.exp(-e.deltaY/200);clampV(cv);v.ox=ix-(e.clientX-b.left)/S();v.oy=iy-(e.clientY-b.top)/S();clampV(cv);repaint(cv)},{passive:false});
 })}
-// 좌표축: 지금 보이는 곳 가운데에 x축·y축(화살표, x·y·O 글자)을 보통 획으로 넣는다 → 지우개·되돌리기 그대로 됨
+// 이미 넣은 좌표축들이 차지한 네모(이어진 획끼리 묶음)
+function axesBoxes(st){const bs=st.filter(k=>k.sh==='a').map(k=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<k.p.length;i+=3){a=Math.min(a,k.p[i]);c=Math.max(c,k.p[i]);b=Math.min(b,k.p[i+1]);d=Math.max(d,k.p[i+1])}return[a,b,c,d]});
+  for(let again=true;again;){again=false;for(let i=0;i<bs.length;i++)for(let j=bs.length-1;j>i;j--){const p=bs[i],q=bs[j];
+    if(p[0]<=q[2]&&q[0]<=p[2]&&p[1]<=q[3]&&q[1]<=p[3]){bs[i]=[Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[2],q[2]),Math.max(p[3],q[3])];bs.splice(j,1);again=true}}}
+  return bs}
+// 새 좌표축 자리: 첫 번째는 화면 가운데, 다음부터는 보이는 곳에서 다른 축과 안 겹치고 글씨가 적은 빈 곳(좁으면 작게), 없으면 null
+function axesSpot(st,v,vw,vh,W,H){const bs=axesBoxes(st),m=14,free=(x,y,w,h)=>bs.every(b=>x+w/2+m<b[0]||x-w/2-m>b[2]||y+h/2+m<b[1]||y-h/2-m>b[3]);
+  const mx=v.ox+vw/2,my=v.oy+vh/2;if(free(mx,my,W,H))return[mx,my,W,H];
+  for(const q of [1,.85,.7,.55]){const w=W*q,h=H*q,rx=vw-w-2*m,ry=vh-h-2*m;if(rx<0||ry<0)continue;let best=null;
+    for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){const x=v.ox+m+w/2+rx*i/8,y=v.oy+m+h/2+ry*j/8;if(!free(x,y,w,h))continue;
+      let n=0;for(const k of st)if(k.sh!=='a')for(let t=0;t<k.p.length;t+=3)if(Math.abs(k.p[t]-x)<w/2&&Math.abs(k.p[t+1]-y)<h/2)n++;
+      const c=n*1e4+Math.hypot(x-mx,y-my);if(!best||c<best[0])best=[c,x,y]}
+    if(best)return[best[1],best[2],w,h]}
+  return null}
+// 좌표축: 누를 때마다 새로 하나씩, 지금 보이는 곳에 x축·y축(화살표, x·y·O 글자)을 보통 획으로 넣는다 → 지우개·되돌리기 그대로 됨
 function addAxes(id){const cv=document.querySelector(`canvas[data-ink="${id}"]`);if(!cv)return;const v=cv._v||{z:1,ox:0,oy:0},s=cv._k*v.z,
-  vw=1000/v.z,vh=(cv._H||inkOf(id).h*cv._k)/s,W=Math.min(vw*.7,520),H=Math.min(vh*.62,W*.85),cx=v.ox+vw/2,cy=v.oy+vh/2,
+  vw=1000/v.z,vh=(cv._H||inkOf(id).h*cv._k)/s,W0=Math.min(vw*.7,420),H0=Math.min(vh*.62,W0*.85),ink=inkOf(id),spot=()=>axesSpot(ink.s,v,vw,vh,W0,H0);let at=spot();
+  // 빈자리가 없으면 종이를 아래로 넘겨 새 칸에 (종이 끝까지 찼으면 조금 비켜서)
+  if(!at){const low=ink.s.reduce((a,k)=>{for(let i=1;i<k.p.length;i+=3)a=Math.max(a,k.p[i]);return a},0),oy=low+20;if(oy+vh<=MAXH){ink.h=Math.max(ink.h,Math.ceil(oy+vh));v.oy=oy;cv._v=v;at=spot()}}
+  if(!at){const d=axesBoxes(ink.s).length%6*24;at=[v.ox+vw/2-60+d,v.oy+vh/2-60+d,W0*.6,H0*.6]}
+  const [cx,cy,W,H]=at,
   L=(...a)=>{const p=[];for(let i=0;i<a.length;i+=2)p.push(Math.round(a[i]*10)/10,Math.round(a[i+1]*10)/10,50);return{t:'pen',c:tool.c,w:PEN_W.s,sh:'a',p}};
   const x0=cx-W/2,x1=cx+W/2,y0=cy+H/2,y1=cy-H/2,ox=cx-W*.15,oy=cy+H*.15,ar=9,f=11;
   const O=[];for(let k=0;k<=36;k++){const t=k/36*2*Math.PI;O.push(ox-14+6*Math.cos(t),oy+15+8*Math.sin(t))}
   snap(id);inkOf(id).s.push(L(x0,oy,x1,oy),L(x1-ar,oy-ar*.6,x1,oy,x1-ar,oy+ar*.6),L(ox,y0,ox,y1),L(ox-ar*.6,y1+ar,ox,y1,ox+ar*.6,y1+ar),
     L(x1-f,oy+8,x1-f+10,oy+20),L(x1-f+10,oy+8,x1-f,oy+20),L(ox+8,y1-2,ox+13,y1+8),L(ox+18,y1-2,ox+10,y1+16),L(...O));
-  drawPad(cv);saveInk(id);toast('좌표축을 넣었어요. 필요 없으면 ↶ 되돌리기')}
+  drawPad(cv);saveInk(id);toast('좌표축을 넣었어요. 또 누르면 하나 더 생겨요')}
 function togglePad(pad,force){const on=force!==undefined?force:!pad.classList.contains('full');if(on===pad.classList.contains('full')||pad._anim)return;
   const b=pad.querySelector('.ptools [data-full]'),cv=pad.querySelector('canvas[data-ink]'),ink=inkOf(cv.dataset.ink);
   const clip=r=>`inset(${Math.max(0,r.top)}px ${Math.max(0,innerWidth-r.right)}px ${Math.max(0,innerHeight-r.bottom)}px ${Math.max(0,r.left)}px round 10px)`;
