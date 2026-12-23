@@ -12257,7 +12257,7 @@ function addAxes(id){const cv=document.querySelector(`canvas[data-ink="${id}"]`)
     if(at[0]-W/2<v.ox||at[0]+W/2>v.ox+vw)v.ox=Math.max(0,Math.min(1000-vw,at[0]-vw/2));cv._v=v}
   const [cx,cy]=at,
   L=(...a)=>{const p=[];for(let i=0;i<a.length;i+=2)p.push(Math.round(a[i]*10)/10,Math.round(a[i+1]*10)/10,50);return{t:'pen',c:tool.c,w:PEN_W.s,sh:'a',p}};
-  const x0=cx-W/2,x1=cx+W/2,y0=cy+H/2,y1=cy-H/2,ox=cx-W*.15,oy=cy+H*.15,ar=9,f=11;
+  const x0=cx-W/2,x1=cx+W/2,y0=cy+H/2,y1=cy-H/2,ox=cx,oy=cy,ar=9,f=11;
   const O=[];for(let k=0;k<=36;k++){const t=k/36*2*Math.PI;O.push(ox-14+6*Math.cos(t),oy+15+8*Math.sin(t))}
   snap(id);inkOf(id).s.push(L(x0,oy,x1,oy),L(x1-ar,oy-ar*.6,x1,oy,x1-ar,oy+ar*.6),L(ox,y0,ox,y1),L(ox-ar*.6,y1+ar,ox,y1,ox+ar*.6,y1+ar),
     L(x1-f,oy+8,x1-f+10,oy+20),L(x1-f+10,oy+8,x1-f,oy+20),L(ox+8,y1-2,ox+13,y1+8),L(ox+18,y1-2,ox+10,y1+16),L(...O));
