@@ -12068,7 +12068,7 @@ const hist={},inkT={};
 const savePen=()=>{try{localStorage.setItem(PK,JSON.stringify({tool,penSeen,finger}))}catch(e){}};
 const fingerDraws=()=>false; // 손가락·마우스는 쓰지 않음: 펜슬로만 쓴다
 const inkOf=id=>notes[id].ink||(notes[id].ink={h:700,s:[]});
-const MAXH=4000;
+const MAXH=20000;
 const ctxOf=cv=>cv._x||(cv._x=cv.getContext('2d',{desynchronized:true})||cv.getContext('2d'));
 function paintBg(x,W,H){x.fillStyle='#2b5545';x.fillRect(0,0,W,H)}
 const strokeW=st=>st.w||(st.t==='hl'?18:2.6);
@@ -12113,7 +12113,7 @@ function fitOval(p){const n=p.length/3;if(n<12)return null;
 function paintInk(x,ink,S,ox,oy,W,H){paintBg(x,W,H);for(const st of ink.s)drawStroke(x,Object.assign({},st,{done:1,_j:0}),S,ox,oy)}
 function drawPad(cv){const id=cv.dataset.ink,ink=inkOf(id),r=devicePixelRatio||1,w=cv.clientWidth||600,k=w/1000,v=cv._v||(cv._v={z:1,ox:0,oy:0});
   const pad=cv.closest('.pad'),full=pad&&pad.classList.contains('full');
-  let H=ink.h*k;if(full){const used=[...pad.children].filter(c=>c!==cv&&c.offsetParent&&!c.classList.contains('padcover')&&!c.classList.contains('growrow')).reduce((a,c)=>a+c.offsetHeight,0);H=Math.max(200,pad.clientHeight-used)}
+  let H=Math.min(ink.h*k,260);if(full){const used=[...pad.children].filter(c=>c!==cv&&c.offsetParent&&!c.classList.contains('padcover')&&!c.classList.contains('growrow')).reduce((a,c)=>a+c.offsetHeight,0);H=Math.max(200,pad.clientHeight-used)}
   cv._H=H;cv.style.height=H+'px';const pw=Math.round(w*r),ph=Math.round(H*r);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}
   cv._k=k;cv._r=r;clampV(cv);repaint(cv);cv.closest('.pad')?.classList.toggle('blank',!ink.s.length)}
 function repaint(cv){const x=ctxOf(cv),ink=inkOf(cv.dataset.ink),v=cv._v,r=cv._r,k=cv._k,w=cv.width/r,H=cv.height/r;x.setTransform(r,0,0,r,0,0);paintInk(x,ink,k*v.z,v.ox,v.oy,w,H);drawSel(cv,x);zoomLabel(cv)}
@@ -12234,22 +12234,28 @@ function axesBoxes(st){const bs=st.filter(k=>k.sh==='a').map(k=>{let a=1e9,b=1e9
   for(let again=true;again;){again=false;for(let i=0;i<bs.length;i++)for(let j=bs.length-1;j>i;j--){const p=bs[i],q=bs[j];
     if(p[0]<=q[2]&&q[0]<=p[2]&&p[1]<=q[3]&&q[1]<=p[3]){bs[i]=[Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[2],q[2]),Math.max(p[3],q[3])];bs.splice(j,1);again=true}}}
   return bs}
-// 새 좌표축 자리: 첫 번째는 화면 가운데, 다음부터는 보이는 곳에서 다른 축과 안 겹치고 글씨가 적은 빈 곳(좁으면 작게), 없으면 null
-function axesSpot(st,v,vw,vh,W,H){const bs=axesBoxes(st),m=14,free=(x,y,w,h)=>bs.every(b=>x+w/2+m<b[0]||x-w/2-m>b[2]||y+h/2+m<b[1]||y-h/2-m>b[3]);
-  const mx=v.ox+vw/2,my=v.oy+vh/2;if(free(mx,my,W,H))return[mx,my,W,H];
-  for(const q of [1,.85,.7,.55]){const w=W*q,h=H*q,rx=vw-w-2*m,ry=vh-h-2*m;if(rx<0||ry<0)continue;let best=null;
-    for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){const x=v.ox+m+w/2+rx*i/8,y=v.oy+m+h/2+ry*j/8;if(!free(x,y,w,h))continue;
-      let n=0;for(const k of st)if(k.sh!=='a')for(let t=0;t<k.p.length;t+=3)if(Math.abs(k.p[t]-x)<w/2&&Math.abs(k.p[t+1]-y)<h/2)n++;
-      const c=n*1e4+Math.hypot(x-mx,y-my);if(!best||c<best[0])best=[c,x,y]}
-    if(best)return[best[1],best[2],w,h]}
-  return null}
+// 새 좌표축 크기: 이 종이에 처음 넣은 축과 같은 크기 (아직 없거나 지워졌으면 null)
+function axesSize(st){let W=0,H=0;for(const k of st)if(k.sh==='a'&&k.p.length===6){const w=Math.abs(k.p[3]-k.p[0]),h=Math.abs(k.p[4]-k.p[1]);if(!W&&h<1&&w>60)W=w;if(!H&&w<1&&h>60)H=h;if(W&&H)return[W,H]}return null}
+// 새 좌표축 자리: 첫 번째는 화면 가운데, 다음부터는 보이는 곳에서 다른 축과 안 겹치고 글씨가 적은 빈 곳. 크기는 줄이지 않는다. 없으면 null
+function axesSpot(st,v,vw,vh,W,H){const bs=axesBoxes(st),m=14,free=(x,y)=>bs.every(b=>x+W/2+m<b[0]||x-W/2-m>b[2]||y+H/2+m<b[1]||y-H/2-m>b[3]);
+  const mx=v.ox+vw/2,my=v.oy+vh/2,rx=vw-W-2*m,ry=vh-H-2*m;if(rx<0||ry<0)return null;if(free(mx,my))return[mx,my];let best=null;
+  const z=bs[bs.length-1],zx=(z[0]+z[2])/2,zy=(z[1]+z[3])/2; // 바로 앞에 넣은 축 옆에 나란히
+  for(let i=0;i<=16;i++)for(let j=-1;j<=16;j++){const x=v.ox+m+W/2+rx*i/16,y=j<0?zy:v.oy+m+H/2+ry*j/16;if(y-H/2<v.oy||y+H/2>v.oy+vh||!free(x,y))continue;
+    let n=0;for(const k of st)if(k.sh!=='a')for(let t=0;t<k.p.length;t+=3)if(Math.abs(k.p[t]-x)<W/2&&Math.abs(k.p[t+1]-y)<H/2)n++;
+    const c=n*1e4+Math.hypot(x-zx,y-zy);if(!best||c<best[0])best=[c,x,y]}
+  return best&&[best[1],best[2]]}
 // 좌표축: 누를 때마다 새로 하나씩, 지금 보이는 곳에 x축·y축(화살표, x·y·O 글자)을 보통 획으로 넣는다 → 지우개·되돌리기 그대로 됨
 function addAxes(id){const cv=document.querySelector(`canvas[data-ink="${id}"]`);if(!cv)return;const v=cv._v||{z:1,ox:0,oy:0},s=cv._k*v.z,
-  vw=1000/v.z,vh=(cv._H||inkOf(id).h*cv._k)/s,W0=Math.min(vw*.7,420),H0=Math.min(vh*.62,W0*.85),ink=inkOf(id),spot=()=>axesSpot(ink.s,v,vw,vh,W0,H0);let at=spot();
-  // 빈자리가 없으면 종이를 아래로 넘겨 새 칸에 (종이 끝까지 찼으면 조금 비켜서)
-  if(!at){const low=ink.s.reduce((a,k)=>{for(let i=1;i<k.p.length;i+=3)a=Math.max(a,k.p[i]);return a},0),oy=low+20;if(oy+vh<=MAXH){ink.h=Math.max(ink.h,Math.ceil(oy+vh));v.oy=oy;cv._v=v;at=spot()}}
-  if(!at){const d=axesBoxes(ink.s).length%6*24;at=[v.ox+vw/2-60+d,v.oy+vh/2-60+d,W0*.6,H0*.6]}
-  const [cx,cy,W,H]=at,
+  vw=1000/v.z,vh=(cv._H||inkOf(id).h*cv._k)/s,W0=Math.min(vw*.7,420),ink=inkOf(id),[W,H]=axesSize(ink.s)||[W0,Math.min(vh*.62,W0*.85)];let at=axesSpot(ink.s,v,vw,vh,W,H);
+  if(!at){const cx=Math.max(W/2+14,Math.min(986-W/2,v.ox+vw/2)),low=ink.s.reduce((a,k)=>{for(let i=1;i<k.p.length;i+=3)a=Math.max(a,k.p[i]);return a},0);
+    // 보이는 곳에 빈자리가 없으면 맨 아래 새 칸 → 종이가 끝까지 찼으면 종이 전체에서 빈자리 → 그것도 없으면 조금씩 비켜서 겹쳐 넣기
+    if(low+H+48<=MAXH)at=[v.z===1&&2*W+42<=1000?W/2+14:cx,low+34+H/2];
+    else at=axesSpot(ink.s,{ox:0,oy:0},1000,ink.h,W,H);
+    if(!at){const n=ink.s.filter(k=>k.sh==='a').length;at=[cx+(n/9%8-4)*22,v.oy+vh/2+(n/9%8-4)*22]}
+    ink.h=Math.min(MAXH,Math.max(ink.h,Math.ceil(at[1]+H/2+14)));
+    if(at[1]-H/2<v.oy||at[1]+H/2>v.oy+vh){v.oy=Math.max(0,H+34>vh?at[1]-vh/2:at[1]-H/2-34);ink.h=Math.min(MAXH,Math.max(ink.h,Math.ceil(v.oy+vh)));v.oy=Math.max(0,Math.min(v.oy,ink.h-vh))}
+    if(at[0]-W/2<v.ox||at[0]+W/2>v.ox+vw)v.ox=Math.max(0,Math.min(1000-vw,at[0]-vw/2));cv._v=v}
+  const [cx,cy]=at,
   L=(...a)=>{const p=[];for(let i=0;i<a.length;i+=2)p.push(Math.round(a[i]*10)/10,Math.round(a[i+1]*10)/10,50);return{t:'pen',c:tool.c,w:PEN_W.s,sh:'a',p}};
   const x0=cx-W/2,x1=cx+W/2,y0=cy+H/2,y1=cy-H/2,ox=cx-W*.15,oy=cy+H*.15,ar=9,f=11;
   const O=[];for(let k=0;k<=36;k++){const t=k/36*2*Math.PI;O.push(ox-14+6*Math.cos(t),oy+15+8*Math.sin(t))}
@@ -12367,9 +12373,9 @@ function teacherDetail(){
       ${!n.key&&!(n.ink&&n.ink.s&&n.ink.s.length)&&!n.memo&&!(n.photos||[]).length?'<div class="hint">아직 아무것도 쓰지 않았어요.</div>':''}</div></article>`}).join('')+'</div>';
 }
 function drawStatic(){if(!T.detail||!T.detail.notes)return;document.querySelectorAll('canvas[data-sink]').forEach(cv=>{const n=T.detail.notes.find(x=>x.pid===cv.dataset.sink);if(!n)return;
-  const ink=n.ink,r=devicePixelRatio||1,w=cv.clientWidth||600,k=w/1000;let my=0;ink.s.forEach(st=>{for(let i=1;i<st.p.length;i+=3)my=Math.max(my,st.p[i])});const H=Math.min(ink.h,Math.max(240,my+80));
-  cv.style.height=H*k+'px';cv.width=Math.round(w*r);cv.height=Math.round(H*k*r);
-  const x=cv.getContext('2d');x.setTransform(r,0,0,r,0,0);paintInk(x,ink,k,0,0,w,H*k)})}
+  const ink=n.ink,r=devicePixelRatio||1,w=cv.clientWidth||600,k=w/1000;let my=0;ink.s.forEach(st=>{for(let i=1;i<st.p.length;i+=3)my=Math.max(my,st.p[i])});const H=Math.min(ink.h,Math.max(240,my+80)),q=Math.min(r,Math.sqrt(15e6/(w*H*k)),16000/(H*k)); // 아주 긴 풀이는 해상도를 낮춰 그림 크기 한도를 지킴
+  cv.style.height=H*k+'px';cv.width=Math.round(w*q);cv.height=Math.round(H*k*q);
+  const x=cv.getContext('2d');x.setTransform(q,0,0,q,0,0);paintInk(x,ink,k,0,0,w,H*k)})}
 async function openStudent(uid){const prof=T.prof.find(p=>p.user_id===uid);if(!prof)return;T.detail={prof,notes:null};render();scrollTo(0,0);
   try{const rows=await fetchAll(()=>sb.from('ohdap_notes').select('pid,data').eq('user_id',uid));if(T.detail?.prof!==prof)return;
     T.detail.notes=rows.map(r=>Object.assign({pid:r.pid},r.data)).sort((a,b)=>String(b.last||'').localeCompare(String(a.last||'')))}
