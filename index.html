@@ -11983,7 +11983,7 @@ function noteCard(n){
            ${PENS.map(([c,nm])=>`<button class="pt pen" data-tool="pen" data-color="${c}" aria-label="${nm} 펜" title="${nm} 펜"><i style="background:${c}"></i></button>`).join('')}
            <button class="pt" data-tool="hl" aria-label="형광펜" title="형광펜"><i style="background:#ffd43b;border-radius:2px;height:10px"></i></button>
            <button class="pt" data-tool="eraser" title="지우개">지우개</button>
-           <button class="pt" data-tool="lasso" title="글씨나 그래프를 빙 둘러 묶은 뒤 끌어서 옮기기">올가미</button>
+           <button class="pt" data-tool="lasso" title="글씨나 그래프를 빙 둘러 묶은 뒤 끌어서 옮기거나, 모서리를 끌어 크기 바꾸기">올가미</button>
            <span class="sep"></span>
            <button class="pt sz" data-size="s" title="가늘게" aria-label="가늘게"><i style="width:5px;height:5px"></i></button>
            <button class="pt sz" data-size="m" title="보통" aria-label="보통"><i style="width:9px;height:9px"></i></button>
@@ -12163,20 +12163,23 @@ function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').fo
   const copyBase=()=>{base=document.createElement('canvas');base.width=cv.width;base.height=cv.height;base.getContext('2d').drawImage(cv,0,0)};
   const startLasso=e=>{cv.setPointerCapture?.(e.pointerId);curId=e.pointerId;const [px,py]=pos(e),s0=S(),ink=inkOf(id);
     if(cv._sel){cv._sel=cv._sel.filter(k=>ink.s.includes(k));if(!cv._sel.length)cv._sel=null}
-    if(cv._sel){const b=selBox(cv._sel),m=SELPAD/s0;if(px>=b[0]-m&&px<=b[2]+m&&py>=b[1]-m&&py<=b[3]+m){
-      const keep=cv._sel;cur={move:1,x:px,y:py,b,o:keep.map(k=>k.p.slice()),dx:0,dy:0};
+    if(cv._sel){const b=selBox(cv._sel),m=SELPAD/s0,z=selGrip(b,px,py,s0);if(z||px>=b[0]-m&&px<=b[2]+m&&py>=b[1]-m&&py<=b[3]+m){
+      const keep=cv._sel;cur={move:1,x:px,y:py,b,o:keep.map(k=>k.p.slice()),dx:0,dy:0,z,f:1};
       const r=cv._r,v=cv._v;base=document.createElement('canvas');base.width=cv.width;base.height=cv.height;const bx=base.getContext('2d');bx.setTransform(r,0,0,r,0,0);paintInk(bx,{s:ink.s.filter(k=>!keep.includes(k))},s0,v.ox,v.oy,cv.width/r,cv.height/r);return}}
     cv._sel=null;repaint(cv);copyBase();cur={lasso:1,q:[px,py]}};
   const moveLasso=e=>{const [px,py]=pos(e);
     if(cur.lasso){const q=cur.q,n=q.length;if(Math.hypot(px-q[n-2],py-q[n-1])*S()>2)q.push(px,py)}
+    else if(cur.z){const {ax,ay,cx,cy}=cur.z,b=cur.b,ux=cx-ax,uy=cy-ay,R=t=>Math.round(t*10)/10; // 맞은편 모서리를 붙잡아 두고 같은 비율로
+      let f=((px-cur.x+ux)*ux+(py-cur.y+uy)*uy)/(ux*ux+uy*uy);f=Math.max(f,Math.min(1,30/Math.max(b[2]-b[0],b[3]-b[1])));f=Math.min(f,Math.max(1,Math.min(ux>0?(1000-ax)/ux:ax/-ux,uy>0?(MAXH-ay)/uy:ay/-uy)));cur.f=f;
+      cv._sel.forEach((k,i)=>{const o=cur.o[i];for(let j=0;j<o.length;j+=3){k.p[j]=R(ax+(o[j]-ax)*f);k.p[j+1]=R(ay+(o[j+1]-ay)*f)}})}
     else{const b=cur.b,lim=(d,lo,hi)=>lo>hi?0:Math.min(hi,Math.max(lo,d)),R=t=>Math.round(t*10)/10;cur.dx=lim(px-cur.x,-b[0],1000-b[2]);cur.dy=lim(py-cur.y,-b[1],MAXH-b[3]);
       cv._sel.forEach((k,i)=>{const o=cur.o[i];for(let j=0;j<o.length;j+=3){k.p[j]=R(o[j]+cur.dx);k.p[j+1]=R(o[j+1]+cur.dy)}})}
     if(!raf)raf=requestAnimationFrame(live)};
   const endLasso=()=>{const c=cur,ink=inkOf(id);cur=null;curId=null;penT=performance.now();
-    if(c.move){if(Math.hypot(c.dx,c.dy)*S()>=2){const now=cv._sel.map(k=>k.p);cv._sel.forEach((k,i)=>k.p=c.o[i]);snap(id);cv._sel.forEach((k,i)=>k.p=now[i]);
+    if(c.move){if((c.z?Math.abs(c.f-1)*Math.hypot(c.b[2]-c.b[0],c.b[3]-c.b[1]):Math.hypot(c.dx,c.dy))*S()>=2){const now=cv._sel.map(k=>k.p);cv._sel.forEach((k,i)=>k.p=c.o[i]);snap(id);cv._sel.forEach((k,i)=>k.p=now[i]);
         const low=selBox(cv._sel)[3];if(low+40>ink.h)ink.h=Math.min(MAXH,Math.ceil((low+100)/100)*100);saveInk(id)}
       else cv._sel.forEach((k,i)=>k.p=c.o[i])}
-    else if(c.q.length>=6){const got=lassoPick(ink.s,c.q);if(got.length){cv._sel=got;if(!lassoTip){lassoTip=1;toast('노란 점선 안을 펜슬로 끌면 옮겨져요')}}
+    else if(c.q.length>=6){const got=lassoPick(ink.s,c.q);if(got.length){cv._sel=got;if(!lassoTip){lassoTip=1;toast('점선 안을 끌면 옮겨지고, 모서리 동그라미를 끌면 크기가 바뀌어요')}}
       else toast('묶인 글씨가 없어요. 옮길 부분을 빙 둘러 그려 주세요')}
     repaint(cv)};
   const startStroke=e=>{if(tool.t==='lasso')return startLasso(e);snap(id);cv.setPointerCapture?.(e.pointerId);curId=e.pointerId;
@@ -12237,15 +12240,20 @@ function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').fo
   cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();const v=cv._v,b=cv.getBoundingClientRect(),ix=(e.clientX-b.left)/S()+v.ox,iy=(e.clientY-b.top)/S()+v.oy;
     v.z*=Math.exp(-e.deltaY/200);clampV(cv);v.ox=ix-(e.clientX-b.left)/S();v.oy=iy-(e.clientY-b.top)/S();clampV(cv);repaint(cv)},{passive:false});
 })}
-// 올가미: 빙 둘러 그린 선 안에 절반 넘게 들어온 획을 묶고(cv._sel), 묶은 네모 안을 펜슬로 끌면 옮긴다
+// 올가미: 빙 둘러 그린 선 안에 절반 넘게 들어온 획을 묶고(cv._sel), 묶은 네모 안을 펜슬로 끌면 옮기고, 네 모서리 손잡이를 끌면 같은 비율로 늘이고 줄인다
 function lassoPick(st,q){const n=q.length/2,inside=(x,y)=>{let c=false;for(let i=0,j=n-1;i<n;j=i++){const xi=q[i*2],yi=q[i*2+1],xj=q[j*2],yj=q[j*2+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
   return st.filter(k=>{const p=k.p;let a=0,b=0;const t=(x,y)=>{b++;if(inside(x,y))a++};t(p[0],p[1]);
     for(let i=3;i<p.length;i+=3){const dx=p[i]-p[i-3],dy=p[i+1]-p[i-2],m=Math.max(1,Math.ceil(Math.hypot(dx,dy)/6));for(let j=1;j<=m;j++)t(p[i-3]+dx*j/m,p[i-2]+dy*j/m)}
     return a*2>b})}
 function selBox(sel){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const k of sel){const w=strokeW(k)/2;for(let i=0;i<k.p.length;i+=3){a=Math.min(a,k.p[i]-w);c=Math.max(c,k.p[i]+w);b=Math.min(b,k.p[i+1]-w);d=Math.max(d,k.p[i+1]+w)}}return[a,b,c,d]}
 const SELPAD=12;
+// 묶은 네모의 네 모서리 손잡이: 잡은 모서리(cx,cy)와 붙잡아 둘 맞은편 모서리(ax,ay). 안쪽으로는 좁게 잡아 작은 글씨도 옮길 수 있게
+function selGrip(b,px,py,S){const m=SELPAD/S,inn=Math.min(20,Math.min(b[2]-b[0],b[3]-b[1])*S/3+4)/S,out=22/S;
+  for(const [i,j] of [[2,3],[0,1],[2,1],[0,3]]){const sx=i===2?1:-1,sy=j===3?1:-1,dx=(px-b[i]-sx*m)*sx,dy=(py-b[j]-sy*m)*sy;
+    if(dx<=out&&dx>=-inn&&dy<=out&&dy>=-inn)return{cx:b[i],cy:b[j],ax:b[2-i],ay:b[4-j]}}return null}
 function drawSel(cv,x){if(!cv._sel)return;const [a,b,c,d]=selBox(cv._sel),v=cv._v,S=cv._k*v.z;x.save();x.setLineDash([7,5]);x.lineWidth=1.5;x.strokeStyle='#ffd43b';x.fillStyle='rgba(255,212,59,.08)';
-  const R=[(a-v.ox)*S-SELPAD,(b-v.oy)*S-SELPAD,(c-a)*S+2*SELPAD,(d-b)*S+2*SELPAD];x.fillRect(...R);x.strokeRect(...R);x.restore()}
+  const R=[(a-v.ox)*S-SELPAD,(b-v.oy)*S-SELPAD,(c-a)*S+2*SELPAD,(d-b)*S+2*SELPAD];x.fillRect(...R);x.strokeRect(...R);
+  x.setLineDash([]);x.fillStyle='#ffd43b';x.strokeStyle='#1d3b30';for(const [p,q] of [[0,0],[1,0],[0,1],[1,1]]){x.beginPath();x.arc(R[0]+p*R[2],R[1]+q*R[3],7,0,7);x.fill();x.stroke()}x.restore()}
 function dropSel(id){document.querySelectorAll('canvas[data-ink]').forEach(cv=>{if(cv._sel&&(!id||cv.dataset.ink===id)){cv._sel=null;repaint(cv)}})}
 let lassoTip=0;
 // 이미 넣은 좌표축들이 차지한 네모(이어진 획끼리 묶음)
@@ -12253,8 +12261,8 @@ function axesBoxes(st){const bs=st.filter(k=>k.sh==='a').map(k=>{let a=1e9,b=1e9
   for(let again=true;again;){again=false;for(let i=0;i<bs.length;i++)for(let j=bs.length-1;j>i;j--){const p=bs[i],q=bs[j];
     if(p[0]<=q[2]&&q[0]<=p[2]&&p[1]<=q[3]&&q[1]<=p[3]){bs[i]=[Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[2],q[2]),Math.max(p[3],q[3])];bs.splice(j,1);again=true}}}
   return bs}
-// 새 좌표축 크기: 이 종이에 처음 넣은 축과 같은 크기 (아직 없거나 지워졌으면 null)
-function axesSize(st){let W=0,H=0;for(const k of st)if(k.sh==='a'&&k.p.length===6){const w=Math.abs(k.p[3]-k.p[0]),h=Math.abs(k.p[4]-k.p[1]);if(!W&&h<1&&w>60)W=w;if(!H&&w<1&&h>60)H=h;if(W&&H)return[W,H]}return null}
+// 새 좌표축 크기: 이 종이에 처음 넣은 축과 같은 크기, x축·y축 길이는 늘 같게 (아직 없거나 지워졌으면 null)
+function axesSize(st){let W=0,H=0;for(const k of st)if(k.sh==='a'&&k.p.length===6){const w=Math.abs(k.p[3]-k.p[0]),h=Math.abs(k.p[4]-k.p[1]);if(!W&&h<1&&w>60)W=w;if(!H&&w<1&&h>60)H=h;}return W||H?[W||H,W||H]:null}
 // 새 좌표축 자리: 첫 번째는 화면 가운데, 다음부터는 보이는 곳에서 다른 축과 안 겹치고 글씨가 적은 빈 곳. 크기는 줄이지 않는다. 없으면 null
 function axesSpot(st,v,vw,vh,W,H){const bs=axesBoxes(st),m=14,free=(x,y)=>bs.every(b=>x+W/2+m<b[0]||x-W/2-m>b[2]||y+H/2+m<b[1]||y-H/2-m>b[3]);
   const mx=v.ox+vw/2,my=v.oy+vh/2,rx=vw-W-2*m,ry=vh-H-2*m;if(rx<0||ry<0)return null;if(free(mx,my))return[mx,my];let best=null;
@@ -12265,7 +12273,7 @@ function axesSpot(st,v,vw,vh,W,H){const bs=axesBoxes(st),m=14,free=(x,y)=>bs.eve
   return best&&[best[1],best[2]]}
 // 좌표축: 누를 때마다 새로 하나씩, 지금 보이는 곳에 x축·y축(화살표, x·y·O 글자)을 보통 획으로 넣는다 → 지우개·되돌리기 그대로 됨
 function addAxes(id){const cv=document.querySelector(`canvas[data-ink="${id}"]`);if(!cv)return;const v=cv._v||{z:1,ox:0,oy:0},s=cv._k*v.z,
-  vw=1000/v.z,vh=(cv._H||inkOf(id).h*cv._k)/s,W0=Math.min(vw*.7,420),ink=inkOf(id),[W,H]=axesSize(ink.s)||[W0,Math.min(vh*.62,W0*.85)];let at=axesSpot(ink.s,v,vw,vh,W,H);
+  vw=1000/v.z,vh=(cv._H||inkOf(id).h*cv._k)/s,W0=Math.min(vw*.7,420,Math.max(160,vh-60)),ink=inkOf(id),[W,H]=axesSize(ink.s)||[W0,W0];let at=axesSpot(ink.s,v,vw,vh,W,H);
   if(!at){const cx=Math.max(W/2+14,Math.min(986-W/2,v.ox+vw/2)),low=ink.s.reduce((a,k)=>{for(let i=1;i<k.p.length;i+=3)a=Math.max(a,k.p[i]);return a},0);
     // 보이는 곳에 빈자리가 없으면 맨 아래 새 칸 → 종이가 끝까지 찼으면 종이 전체에서 빈자리 → 그것도 없으면 조금씩 비켜서 겹쳐 넣기
     if(low+H+48<=MAXH)at=[v.z===1&&2*W+42<=1000?W/2+14:cx,low+34+H/2];
