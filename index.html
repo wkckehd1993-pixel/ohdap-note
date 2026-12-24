@@ -11839,15 +11839,18 @@ const CFG=window.OHDAP_CFG||{};let me=null;
 const K={notes:'ohdap.v1.notes',custom:'ohdap.v1.custom',tries:'ohdap.v1.tries',ui:'ohdap.v1.ui'};
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 let onSaved=null;
-const save=(k,v)=>{onSaved&&onSaved(k);try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast('저장 공간이 부족해요. 사진을 줄이거나 오답노트를 백업한 뒤 정리해 주세요.');return false}};
+const save=(k,v)=>{onSaved&&onSaved(k);if(me&&k===K.notes)return true; // 로그인하면 서버에 저장하고, 아직 못 올린 것만 기기에 둔다(keepPend)
+  try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast('저장 공간이 부족해요. 사진을 줄이거나 오답노트를 백업한 뒤 정리해 주세요.');return false}};
 let notes=load(K.notes,{});      // pid → 오답 기록
 let custom=load(K.custom,[]);    // 선생님이 등록한 문제
 let tries=load(K.tries,{});      // pid → {ans, ok}
 let ui=Object.assign({tab:'unit',subj:'m1',unit:'',pts:'',ns:'',nu:'',np:'',exam:'',part:'',fs:'',fr:'',fst:''},load(K.ui,{}));
 const allP=()=>[...BASE,...custom];
 const P=id=>allP().find(p=>p.id===id);
-// 나중에 등록된 정답을 이미 옮겨 적은 오답에도 반영
-for(const n of Object.values(notes)){fixKind(n);const q=BASE.find(p=>p.id===n.pid);if(q){if(q.answer&&!n.snap.answer)n.snap.answer=q.answer;n.snap.subj=q.subj;n.snap.unit=q.unit}}
+// 기출문제의 정답·단원·그림을 고치면 이미 담은 오답에도 반영
+const BM=new Map(BASE.map(p=>[p.id,p]));
+function freshNote(n){fixKind(n);const q=BM.get(n.pid);if(q)Object.assign(n.snap||(n.snap={}),{subj:q.subj,unit:q.unit,exam:q.exam,no:q.no,pts:q.pts,text:q.text,choices:q.choices,answer:q.answer,img:q.img||''});return n}
+Object.values(notes).forEach(freshNote);
 
 /* ───────── 도구 ───────── */
 const $=id=>document.getElementById(id);
@@ -11909,6 +11912,9 @@ function examInfo(e){
 }
 function viewProblems(){
   const ps=allP();
+  // 예전에 골라 둔 단원이 다른 과목으로 옮겨졌으면 그 과목으로 따라간다
+  if(!SM[ui.subj])ui.subj='m1';
+  if(ui.unit&&!SM[ui.subj].units.includes(ui.unit)){const s=SUBJ.find(s=>s.units.includes(ui.unit));if(s)ui.subj=s.k;else ui.unit=''}
   let h=`<h1>기출문제</h1><p class="lead">문제를 보고 오답노트에 담아 손으로 풀어 보세요. 정답은 '정답 보기'로 확인해요.</p>
   <div class="tabs" role="tablist"><button data-tab="unit" class="${ui.tab==='unit'?'on':''}">과목별</button><button data-tab="exam" class="${ui.tab==='exam'?'on':''}">시험별</button></div>`;
   let list=[],title='',col='var(--navy)';
@@ -11917,6 +11923,7 @@ function viewProblems(){
     const s=SM[ui.subj];col=s.c;
     h+=`<div class="units" style="--c:${s.c}"><button class="chip ${!ui.unit?'on':''}" data-unit="">전체</button>`+s.units.map(u=>`<button class="chip ${ui.unit===u?'on':''}" data-unit="${esc(u)}">${esc(u)}</button>`).join('')+'</div>';
     const inU=ps.filter(p=>!p.dup&&p.subj===ui.subj&&(!ui.unit||p.unit===ui.unit));
+    if(ui.pts==5&&!inU.some(p=>p.pts==5))ui.pts='';
     h+=`<div class="units pts" style="--c:${s.c}"><span class="ptl">배점</span><button class="chip ${!ui.pts?'on':''}" data-pts="">전체 ${inU.length}</button>`+[2,3,4,5].filter(n=>n<5||inU.some(p=>p.pts==5)).map(n=>`<button class="chip ${ui.pts==n?'on':''}" data-pts="${n}">${n}점 ${inU.filter(p=>p.pts==n).length}</button>`).join('')+'</div>';
     list=inU.filter(p=>!ui.pts||p.pts==ui.pts);
     title=`${s.name}${ui.unit?' · '+ui.unit:''}${ui.pts?' · '+ui.pts+'점':''} 기출문제 ${list.length}문항`;
@@ -11938,7 +11945,7 @@ function viewProblems(){
     title=`${ui.exam} ${list.length}문항`;
   }
   h+=`<div class="head2" style="--c:${col}"><span>${esc(title)}</span></div>`;
-  h+=list.length?'<div class="list">'+list.map(qCard).join('')+'</div>':'<div class="empty"><b>아직 문제가 없어요</b>문제 등록 화면에서 이 단원의 문제를 추가할 수 있어요.</div>';
+  h+=list.length?'<div class="list">'+list.map(qCard).join('')+'</div>':'<div class="empty"><b>아직 문제가 없어요</b>다른 단원이나 배점을 골라 보세요.</div>';
   if(ui.tab==='unit'&&SM[ui.subj].old)h+=`<p class="sample" style="margin-top:12px">${esc(SM[ui.subj].name)}는 2028학년도 수능부터 빠지는 과목이에요. 2027학년도 수능까지 시행된 기출문제로 구성합니다.</p>`;
   return h;
 }
@@ -11947,9 +11954,9 @@ function viewProblems(){
 function viewNotes(){
   const arr=Object.values(notes).sort((a,b)=>b.last.localeCompare(a.last)||0);
   const done=arr.filter(n=>n.done).length;
-  let h=`<h1>내 오답노트</h1><p class="lead">틀린 문제가 자동으로 옮겨 적혀 있어요. 문제 아래 풀이 칸을 눌러 펜슬로 풀이를 남겨 보세요.</p>
+  let h=`<h1>내 오답노트</h1><p class="lead">기출문제에서 담은 문제가 모여 있어요. 문제 아래 풀이 칸을 눌러 펜슬로 풀이를 남겨 보세요.</p>
   <p class="print-name">이름: ____________ &nbsp; 출력일: ${today()}</p>`;
-  if(!arr.length)return h+'<div class="empty"><b>오답노트가 비어 있어요</b>기출문제에서 문제를 풀다가 틀리면 여기에 자동으로 적혀요.<br><br><a class="btn navy" href="#problems" style="text-decoration:none;display:inline-block">기출문제 풀러 가기</a></div>'+backupRow();
+  if(!arr.length)return h+'<div class="empty"><b>오답노트가 비어 있어요</b>기출문제에서 ‘오답노트에 담기’를 누르면 여기에 모여요.<br><br><a class="btn navy" href="#problems" style="text-decoration:none;display:inline-block">기출문제 풀러 가기</a></div>'+backupRow();
   // 기출문제 과목별 탭처럼: 과목 카드 → 단원 칩 → 배점 칩
   if(ui.ns&&!SM[ui.ns])ui.ns='';
   const cnt=k=>arr.filter(n=>n.snap.subj===k).length;
@@ -11960,13 +11967,14 @@ function viewNotes(){
     h+=`<div class="units" style="--c:${col}"><button class="chip ${!ui.nu?'on':''}" data-nunit="">전체 ${inS.length}</button>`+us.map(u=>`<button class="chip ${ui.nu===u?'on':''}" data-nunit="${esc(u)}">${esc(u)} ${inS.filter(n=>n.snap.unit===u).length}</button>`).join('')+'</div>'}
   else ui.nu='';
   const inU=inS.filter(n=>!ui.nu||n.snap.unit===ui.nu);
+  if(ui.np==5&&!inU.some(n=>n.snap.pts==5))ui.np='';
   h+=`<div class="units pts" style="--c:${col}"><span class="ptl">배점</span><button class="chip ${!ui.np?'on':''}" data-npts="">전체 ${inU.length}</button>`+[2,3,4,5].filter(k=>k<5||inU.some(n=>n.snap.pts==5)).map(k=>`<button class="chip ${ui.np==k?'on':''}" data-npts="${k}">${k}점 ${inU.filter(n=>n.snap.pts==k).length}</button>`).join('')+'</div>';
   const f=inU.filter(n=>!ui.np||n.snap.pts==ui.np);
   h+=`<div class="head2" style="--c:${col}"><span>${esc(ui.ns?SM[ui.ns].name:'전체')}${ui.nu?' · '+esc(ui.nu):''}${ui.np?' · '+ui.np+'점':''} 오답 ${f.length}문항</span><button class="btn no-print" id="b-print">인쇄·PDF</button></div>`;
   h+=f.length?'<div class="list">'+f.map(noteCard).join('')+'</div>':'<div class="empty"><b>조건에 맞는 문항이 없어요</b>필터를 바꿔 보세요.</div>';
   return h+backupRow();
 }
-function backupRow(){return `<div class="row no-print" style="margin-top:18px"><button class="btn" id="b-exp">오답노트 백업</button><button class="btn" id="b-imp">백업 불러오기</button><span class="hint">오답노트는 지금 쓰는 이 브라우저에 저장돼요. 기기를 바꿀 땐 백업 코드를 옮겨 주세요.</span></div>`}
+function backupRow(){return `<div class="row no-print" style="margin-top:18px"><button class="btn" id="b-exp">오답노트 백업</button><button class="btn" id="b-imp">백업 불러오기</button><span class="hint">${me?'오답노트는 내 계정에 저장돼요. 다른 기기에서도 학번으로 로그인하면 그대로 보여요.':'오답노트는 지금 쓰는 이 브라우저에 저장돼요. 기기를 바꿀 땐 백업 코드를 옮겨 주세요.'}</span></div>`}
 function noteCard(n){
   const p=n.snap,s=SM[p.subj]||SUBJ[0],id=esc(n.pid);
   return `<article class="card note" style="--c:${s.c}" id="n-${id}">
@@ -12152,8 +12160,8 @@ function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').fo
   ['gesturestart','gesturechange','dblclick','contextmenu','selectstart'].forEach(t=>cv.addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false}));
   const S=()=>cv._k*cv._v.z;
   const pos=e=>{const b=cv.getBoundingClientRect(),s=S();let pr=e.pointerType==='pen'?(e.pressure||.5):.5;return[Math.round(((e.clientX-b.left)/s+cv._v.ox)*10)/10,Math.round(((e.clientY-b.top)/s+cv._v.oy)*10)/10,Math.round(pr*100)]};
-  const erase=e=>{const [px,py]=pos(e),R=ER_W[tool.e]/S(),ink=inkOf(id),n=ink.s.length;
-    ink.s=ink.s.filter(st=>{for(let i=0;i<st.p.length;i+=3)if(Math.hypot(st.p[i]-px,st.p[i+1]-py)<R+strokeW(st)/2)return false;return true});if(ink.s.length!==n){repaint(cv);saveInk(id)}};
+  const erase=e=>{const [px,py]=pos(e),R=ER_W[tool.e]/S(),ink=inkOf(id);
+    const left=ink.s.filter(st=>{for(let i=0;i<st.p.length;i+=3)if(Math.hypot(st.p[i]-px,st.p[i+1]-py)<R+strokeW(st)/2)return false;return true});if(left.length!==ink.s.length){if(!cur.sn){cur.sn=1;snap(id)}ink.s=left;repaint(cv);saveInk(id)}};
   const live=()=>{raf=0;if(!cur||cur.erase)return;const x=ctxOf(cv),r=cv._r,v=cv._v;
     if(cur.lasso||cur.move){x.setTransform(1,0,0,1,0,0);x.drawImage(base,0,0);x.setTransform(r,0,0,r,0,0);
       if(cur.move){for(const st of cv._sel)drawStroke(x,Object.assign({},st,{done:1,_j:0}),S(),v.ox,v.oy);drawSel(cv,x);return}
@@ -12182,7 +12190,7 @@ function initPads(){markTools();document.querySelectorAll('canvas[data-ink]').fo
     else if(c.q.length>=6){const got=lassoPick(ink.s,c.q);if(got.length){cv._sel=got;if(!lassoTip){lassoTip=1;toast('점선 안을 끌면 옮겨지고, 모서리 동그라미를 끌면 크기가 바뀌어요')}}
       else toast('묶인 글씨가 없어요. 옮길 부분을 빙 둘러 그려 주세요')}
     repaint(cv)};
-  const startStroke=e=>{if(tool.t==='lasso')return startLasso(e);snap(id);cv.setPointerCapture?.(e.pointerId);curId=e.pointerId;
+  const startStroke=e=>{if(tool.t==='lasso')return startLasso(e);if(tool.t!=='eraser')snap(id);cv.setPointerCapture?.(e.pointerId);curId=e.pointerId;
     if(tool.t==='eraser'){cur={erase:1};erase(e);return}
     cur={t:tool.t,c:tool.t==='hl'?'#fab005':tool.c,w:tool.t==='hl'?HL_W[tool.w]:PEN_W[tool.w],p:pos(e)};
     base=document.createElement('canvas');base.width=cv.width;base.height=cv.height;base.getContext('2d').drawImage(cv,0,0);cur._raw=cur.p.slice(0,2);anchor=cur.p.slice(0,2);live()};
@@ -12407,8 +12415,8 @@ $('app').addEventListener('drop',e=>{const z=e.target.closest?.('[data-drop]');i
 const T={loaded:false,loading:false,err:'',prof:[],rows:[],tab:'students',q:'',subj:'',sel:null,detail:null};
 async function fetchAll(mk){const out=[];for(let i=0;;i+=1000){const {data,error}=await mk().range(i,i+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)break}return out}
 async function loadTeacher(force){if(T.loading||(T.loaded&&!force))return;T.loading=true;T.err='';
-  try{T.prof=await fetchAll(()=>sb.from('ohdap_profile').select('user_id,sid,name,tries,is_teacher,updated_at').order('sid'));
-    T.rows=(await fetchAll(()=>sb.from('ohdap_notes').select('user_id,pid,updated_at,subj:data->snap->>subj,done:data->done,kind:data->>kind,reasons:data->reasons'))).map(r=>({user_id:r.user_id,pid:r.pid,updated_at:r.updated_at,subj:r.subj??r.data?.snap?.subj,done:r.done??r.data?.done,reasons:r.reasons??r.data?.reasons??[],kind:r.kind??r.data?.kind}));
+  try{T.prof=await fetchAll(()=>sb.from('ohdap_profile').select('user_id,sid,name,is_teacher,updated_at').order('sid'));
+    T.rows=(await fetchAll(()=>sb.from('ohdap_notes').select('user_id,pid,updated_at').order('user_id').order('pid')));
     T.loaded=true}catch(e){T.err=e.message||String(e)}
   T.loading=false;if(cur()==='teacher')render(true)}
 const tdate=s=>{if(!s)return '-';const d=new Date(s);return `${d.getMonth()+1}.${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
@@ -12418,33 +12426,30 @@ function viewTeacher(){
   if(!T.loaded)return h+'<p class="lead">학생 정보를 불러오는 중…</p>';
   if(T.detail)return h+teacherDetail();
   const st=T.prof.filter(p=>!p.is_teacher);
-  h+=`<div class="tabs"><button data-ttab="students" class="${T.tab==='students'?'on':''}">학생 목록</button><button data-ttab="hard" class="${T.tab==='hard'?'on':''}">많이 틀린 문제</button></div>
+  h+=`<div class="tabs"><button data-ttab="students" class="${T.tab==='students'?'on':''}">학생 목록</button><button data-ttab="hard" class="${T.tab==='hard'?'on':''}">많이 담은 문제</button></div>
    <button class="btn" id="t-reload" style="margin-left:8px">새로고침</button>`;
-  const solved=st.reduce((a,p)=>a+Object.keys(p.tries||{}).length,0);
-  h+=`<div class="stats"><div class="stat"><b>${st.length}</b><small>가입한 학생</small></div><div class="stat"><b>${solved}</b><small>푼 문제 (전체 합)</small></div><div class="stat"><b style="color:var(--hl)">${T.rows.filter(r=>st.some(p=>p.user_id===r.user_id)).length}</b><small>오답노트 (전체 합)</small></div></div>`;
+  h+=`<div class="stats"><div class="stat"><b>${st.length}</b><small>가입한 학생</small></div><div class="stat"><b style="color:var(--hl)">${T.rows.filter(r=>st.some(p=>p.user_id===r.user_id)).length}</b><small>오답노트 (전체 합)</small></div></div>`;
   return h+(T.tab==='students'?teacherStudents(st):teacherHard(st));
 }
 function teacherStudents(st){
   const q=T.q.trim(),list=st.filter(p=>!q||p.sid.includes(q)||p.name.includes(q));
   let h=`<div class="filters"><input class="inp" id="t-q" style="max-width:240px" placeholder="학번이나 이름으로 찾기" value="${esc(T.q)}"></div>`;
   if(!list.length)return h+'<div class="empty"><b>학생이 없어요</b>학생들이 가입하면 여기에 나와요.</div>';
-  h+='<div class="tbl-wrap"><table class="tbl"><thead><tr><th>학번</th><th>이름</th><th>푼 문제</th><th>틀림</th><th>오답노트</th><th>마지막 활동</th><th></th></tr></thead><tbody>';
-  for(const p of list){const tr=Object.values(p.tries||{}),ns=T.rows.filter(r=>r.user_id===p.user_id),last=[p.updated_at,...ns.map(r=>r.updated_at)].filter(Boolean).sort().pop();
-    h+=`<tr><td><b>${esc(p.sid)}</b></td><td>${esc(p.name)}</td><td>${tr.length}</td><td>${tr.filter(t=>t.ok===false).length}</td><td>${ns.length}</td><td>${tdate(last)}</td>
+  h+='<div class="tbl-wrap"><table class="tbl"><thead><tr><th>학번</th><th>이름</th><th>오답노트</th><th>마지막 활동</th><th></th></tr></thead><tbody>';
+  for(const p of list){const ns=T.rows.filter(r=>r.user_id===p.user_id),last=[p.updated_at,...ns.map(r=>r.updated_at)].filter(Boolean).sort().pop();
+    h+=`<tr><td><b>${esc(p.sid)}</b></td><td>${esc(p.name)}</td><td>${ns.length}</td><td>${tdate(last)}</td>
      <td class="acts"><button class="btn navy" data-tview="${esc(p.user_id)}">오답노트 보기</button><button class="btn" data-tpw="${esc(p.sid)}">비밀번호 초기화</button><button class="btn" data-tdel="${esc(p.sid)}" style="color:var(--no)">계정 삭제</button></td></tr>`}
   return h+'</tbody></table></div><p class="hint" style="margin-top:10px">새 학생 가입을 막고 싶으면 Supabase의 Authentication → Sign In / Providers에서 ‘Allow new users to sign up’을 끄세요.</p>';
 }
 function teacherHard(st){
-  const agg={};for(const p of st)for(const [pid,t] of Object.entries(p.tries||{})){const a=agg[pid]||(agg[pid]={pid,n:0,w:0,rs:{}});a.n++;if(t.ok===false)a.w++}
-  for(const r of T.rows){if(!st.some(p=>p.user_id===r.user_id))continue;const a=agg[r.pid]||(agg[r.pid]={pid:r.pid,n:0,w:0,rs:{}});const kk=r.kind!==undefined&&r.kind!==null?r.kind:(()=>{const t={reasons:r.reasons};fixKind(t);return t.kind})();if(kk)a.rs[kk]=(a.rs[kk]||0)+1}
-  let list=Object.values(agg).filter(a=>a.w>0).map(a=>({...a,p:P(a.pid)})).filter(a=>a.p&&(!T.subj||a.p.subj===T.subj));
-  list.sort((a,b)=>b.w-a.w||b.w/b.n-a.w/a.n);list=list.slice(0,40);
-  let h=`<div class="filters"><select id="t-subj" aria-label="과목"><option value="">모든 과목</option>${SUBJ.map(s=>`<option value="${s.k}" ${T.subj===s.k?'selected':''}>${esc(s.name)}</option>`).join('')}</select><span class="hint">틀린 학생이 많은 순서예요. 정답이 아직 없는 학평 문제는 채점이 안 돼서 빠져요.</span></div>`;
-  if(!list.length)return h+'<div class="empty"><b>아직 틀린 기록이 없어요</b>학생들이 문제를 풀면 여기에 모여요.</div>';
-  h+='<div class="list">'+list.map(a=>{const p=a.p,s=SM[p.subj],rs=Object.entries(a.rs).sort((x,y)=>y[1]-x[1]).slice(0,3);
+  const ids=new Set(st.map(p=>p.user_id)),agg={};for(const r of T.rows)if(ids.has(r.user_id))agg[r.pid]=(agg[r.pid]||0)+1;
+  const list=Object.entries(agg).map(([pid,n])=>({n,p:P(pid)})).filter(a=>a.p&&(!T.subj||a.p.subj===T.subj)).sort((a,b)=>b.n-a.n).slice(0,40);
+  let h=`<div class="filters"><select id="t-subj" aria-label="과목"><option value="">모든 과목</option>${SUBJ.map(s=>`<option value="${s.k}" ${T.subj===s.k?'selected':''}>${esc(s.name)}</option>`).join('')}</select><span class="hint">오답노트에 담은 학생이 많은 순서예요.</span></div>`;
+  if(!list.length)return h+'<div class="empty"><b>아직 담은 문제가 없어요</b>학생들이 오답노트에 문제를 담으면 여기에 모여요.</div>';
+  h+='<div class="list">'+list.map(a=>{const p=a.p,s=SM[p.subj];
     return `<details class="card hard" style="--c:${s.c}"><summary><span class="num">${esc(p.no)}</span><span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span>
-      <span class="hw"><b>${a.w}명</b> 틀림 / ${a.n}명 풀이 (${Math.round(a.w/a.n*100)}%)</span></summary>
-      <div class="qbody">${rs.length?'<div class="hint">학생들이 고른 이유: '+rs.map(([r,c])=>`${esc(KM[r]?KM[r][1]:r)} ${c}명`).join(', ')+'</div>':''}${p.img?`<img class="qimg" src="${esc(p.img)}" alt="${esc(p.exam)} ${esc(p.no)}번" loading="lazy">`:esc(p.text)}${p.answer?`<div class="hint">정답 ${esc(ansTxt(p,p.answer))}</div>`:''}</div></details>`}).join('')+'</div>';
+      <span class="hw"><b>${a.n}명</b>이 담음</span></summary>
+      <div class="qbody">${p.img?`<img class="qimg" src="${esc(p.img)}" alt="${esc(p.exam)} ${esc(p.no)}번" loading="lazy">`:esc(p.text)}${p.answer?`<div class="hint">정답 ${esc(ansTxt(p,p.answer))}</div>`:''}</div></details>`}).join('')+'</div>';
   return h;
 }
 function teacherDetail(){
@@ -12467,8 +12472,8 @@ function drawStatic(){if(!T.detail||!T.detail.notes)return;document.querySelecto
   cv.style.height=H*k+'px';cv.width=Math.round(w*q);cv.height=Math.round(H*k*q);
   const x=cv.getContext('2d');x.setTransform(q,0,0,q,0,0);paintInk(x,ink,k,0,0,w,H*k)})}
 async function openStudent(uid){const prof=T.prof.find(p=>p.user_id===uid);if(!prof)return;T.detail={prof,notes:null};render();scrollTo(0,0);
-  try{const rows=await fetchAll(()=>sb.from('ohdap_notes').select('pid,data').eq('user_id',uid));if(T.detail?.prof!==prof)return;
-    T.detail.notes=rows.map(r=>Object.assign({pid:r.pid},r.data)).sort((a,b)=>String(b.last||'').localeCompare(String(a.last||'')))}
+  try{const rows=await fetchAll(()=>sb.from('ohdap_notes').select('pid,data').eq('user_id',uid).order('pid'));if(T.detail?.prof!==prof)return;
+    T.detail.notes=rows.map(r=>freshNote(Object.assign({pid:r.pid},r.data))).sort((a,b)=>String(b.last||'').localeCompare(String(a.last||'')))}
   catch(e){toast('불러오지 못했어요: '+(e.message||e));T.detail=null}
   if(cur()==='teacher')render(true)}
 function wireTeacher(){
@@ -12561,7 +12566,7 @@ $('app').addEventListener('click',e=>{
   else if(d.delp){if(b.dataset.sure){custom=custom.filter(p=>p.id!==d.delp);save(K.custom,custom);render(true)}else{b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제돼요'}}
   else if(b.id==='b-print'){if(window.top!==window)toast('이 화면 안에서는 인쇄가 막혀 있어요. 파일로 열어 인쇄해 주세요.');else print()}
   else if(b.id==='b-exp')modal('오답노트 백업','아래 코드를 복사해 메모장이나 카톡 나에게 보내기에 보관하세요. 다른 기기에서 ‘백업 불러오기’로 붙여 넣으면 그대로 돌아와요.',JSON.stringify({v:1,notes}),'',null)
-  else if(b.id==='b-imp')modal('백업 불러오기','백업 코드를 붙여 넣으세요. 같은 문제는 백업 내용으로 바뀌고, 나머지는 그대로 남아요.','','불러오기',t=>{const o=JSON.parse(t);if(!o.notes)throw 0;Object.assign(notes,o.notes);save(K.notes,notes);toast('불러왔어요');render()})
+  else if(b.id==='b-imp')modal('백업 불러오기','백업 코드를 붙여 넣으세요. 같은 문제는 백업 내용으로 바뀌고, 나머지는 그대로 남아요.','','불러오기',t=>{const o=JSON.parse(t);if(!o.notes)throw 0;Object.assign(notes,o.notes);Object.values(notes).forEach(freshNote);save(K.notes,notes);toast('불러왔어요');render()})
   else if(b.id==='b-pexp')modal('문제 내보내기','이 코드를 학생에게 전달하면 학생은 문제 등록 화면의 ‘문제 불러오기’로 같은 문제를 받을 수 있어요.',JSON.stringify({v:1,problems:custom}),'',null)
   else if(b.id==='b-pimp')modal('문제 불러오기','선생님께 받은 문제 코드를 붙여 넣으세요.','','불러오기',t=>{const o=JSON.parse(t);if(!Array.isArray(o.problems))throw 0;const ids=new Set(custom.map(p=>p.id));o.problems.forEach(p=>{if(p&&p.id&&SM[p.subj]&&!ids.has(p.id))custom.push(p)});save(K.custom,custom);toast('문제를 불러왔어요');render()})
 });
@@ -12574,17 +12579,64 @@ function setWho(){const w=$('who');if(!me){w.hidden=true;return}w.hidden=false;
   w.innerHTML=`<span class="sid">${esc(me.sid)}${me.name?' '+esc(me.name):''}</span><span class="sync" id="sync">저장됨</span><button id="b-out">로그아웃</button>`;
   $('b-out').onclick=async()=>{await flush();await sb.auth.signOut();location.reload()}}
 function syncMsg(t){const e=$('sync');if(e)e.textContent=t}
-function scheduleSync(){clearTimeout(syncT);syncMsg('저장 중…');syncT=setTimeout(flush,1200)}
-async function flush(){if(!sb||!me)return;clearTimeout(syncT);
-  try{const up=[],del=[];
-    for(const [pid,n] of Object.entries(notes)){const j=JSON.stringify(n);if(synced[pid]!==j)up.push({pid,data:n,j})}
-    for(const pid of Object.keys(synced))if(!notes[pid])del.push(pid);
-    if(up.length){const {error}=await sb.from('ohdap_notes').upsert(up.map(x=>({user_id:me.id,pid:x.pid,data:x.data,updated_at:new Date().toISOString()})));if(error)throw error;up.forEach(x=>synced[x.pid]=x.j)}
-    if(del.length){const {error}=await sb.from('ohdap_notes').delete().eq('user_id',me.id).in('pid',del);if(error)throw error;del.forEach(p=>delete synced[p])}
+// 서버에 아직 못 올린 오답은 문제마다 기기에 따로 적어 두었다가(PK_+pid) 다음에 열 때 올린다.
+// b = 고치기 시작할 때의 서버 상태 {t: 저장 시각, k: 획 지문 목록}. 다른 기기에서도 고쳤으면 이것을 기준으로 합친다.
+let stamp={},baseK={},pendPre='',mine=new Set(),flushing=null,again=false,pullAt=0;
+const at=t=>t?Date.parse(t):0;
+const strokeKey=k=>{const t=JSON.stringify([k.t,k.c,k.w,k.p]);let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}return(a>>>0).toString(36)+(b>>>0).toString(36)};
+const keysOf=n=>((n&&n.ink&&n.ink.s)||[]).map(strokeKey);
+function setSynced(pid,j,t,n){synced[pid]=j;stamp[pid]=at(t);baseK[pid]=keysOf(n)}
+function dropSynced(pid){delete synced[pid];delete stamp[pid];delete baseK[pid]}
+const isDirty=pid=>notes[pid]?synced[pid]!==JSON.stringify(notes[pid]):synced[pid]!==undefined;
+// 두 기기에서 따로 쓴 풀이 합치기: 양쪽에서 새로 쓴 획은 모두 남기고, 한쪽에서 지운 획은 지운다
+function mergeNote(baseKeys,L,R){const B=new Set(baseKeys||[]),lk=keysOf(L),rk=keysOf(R),ls=new Set(lk),rs=new Set(rk);
+  const out=((R.ink&&R.ink.s)||[]).filter((_,i)=>ls.has(rk[i])||!B.has(rk[i])).concat(((L.ink&&L.ink.s)||[]).filter((_,i)=>!rs.has(lk[i])&&!B.has(lk[i])));
+  return Object.assign({},R,L,{ink:{h:Math.max((L.ink&&L.ink.h)||700,(R.ink&&R.ink.h)||700),s:out}})}
+function keepPend(){if(!me)return;let full=false;
+  for(const pid of new Set([...Object.keys(notes),...Object.keys(synced),...mine])){const k=pendPre+pid;
+    if(isDirty(pid)){try{localStorage.setItem(k,JSON.stringify({n:notes[pid]||null,b:synced[pid]===undefined?null:{t:stamp[pid],k:baseK[pid]}}));mine.add(pid)}catch(e){full=true}}
+    else if(mine.has(pid)){localStorage.removeItem(k);mine.delete(pid)}}
+  if(full)toast('기기 저장 공간이 부족해요. 인터넷에 연결된 채로 써 주세요.')}
+function scheduleSync(){keepPend();clearTimeout(syncT);syncMsg('저장 중…');syncT=setTimeout(flush,1200)}
+// 한 번에 하나씩만 올린다. 올리는 중에 또 부르면 끝난 뒤 한 번 더
+function flush(){if(!sb||!me)return Promise.resolve();clearTimeout(syncT);if(flushing){again=true;return flushing}
+  return flushing=(async()=>{do{again=false;await flushOnce()}while(again)})().finally(()=>{flushing=null})}
+const chunk=(a,n)=>{const o=[];for(let i=0;i<a.length;i+=n)o.push(a.slice(i,i+n));return o};
+async function rowsOf(cols,pids){const out=[];for(const c of chunk(pids,50)){const {data,error}=await sb.from('ohdap_notes').select(cols).eq('user_id',me.id).in('pid',c);if(error)throw error;out.push(...data)}return out}
+// 합친 뒤 열려 있는 풀이 칸을 다시 그림(되돌리기 기록은 합치기 전 것이라 비움)
+function afterMerge(pids){pids.forEach(p=>delete hist[p]);const pad=document.querySelector('.pad.full');
+  if(pad){const cv=pad.querySelector('canvas[data-ink]');if(pids.includes(cv.dataset.ink)){dropSel(cv.dataset.ink);drawPad(cv)}}else render(true)}
+async function flushOnce(){keepPend();
+  try{let up=Object.keys(notes).filter(isDirty);const del=Object.keys(synced).filter(p=>!notes[p]);
+    if(up.length){const now=new Map((await rowsOf('pid,updated_at',up)).map(r=>[r.pid,at(r.updated_at)])),merged=[];
+      const clash=up.filter(p=>now.has(p)&&now.get(p)!==stamp[p]);
+      for(const r of clash.length?await rowsOf('pid,data,updated_at',clash):[]){if(!notes[r.pid])continue;const b=baseK[r.pid];notes[r.pid]=freshNote(mergeNote(b,notes[r.pid],r.data));setSynced(r.pid,JSON.stringify(r.data),r.updated_at,r.data);merged.push(r.pid)}
+      // 다른 기기에서 지운 문제: 여기서 새로 쓴 것이 없으면 함께 지운다
+      for(const p of up)if(synced[p]!==undefined&&!now.has(p)&&notes[p]&&keysOf(notes[p]).join()===baseK[p].join()&&document.querySelector('.pad.full canvas[data-ink]')?.dataset.ink!==p){delete notes[p];dropSynced(p);merged.push(p)}
+      if(merged.length){afterMerge(merged);count()}
+      up=up.filter(p=>notes[p]);
+      for(const c of chunk(up,20)){const t=new Date().toISOString(),L=c.filter(p=>notes[p]).map(p=>({pid:p,j:JSON.stringify(notes[p])}));
+        const {error}=await sb.from('ohdap_notes').upsert(L.map(x=>({user_id:me.id,pid:x.pid,data:JSON.parse(x.j),updated_at:t})));if(error)throw error;
+        L.forEach(x=>setSynced(x.pid,x.j,t,JSON.parse(x.j)))}}
+    if(del.length){const {error}=await sb.from('ohdap_notes').delete().eq('user_id',me.id).in('pid',del);if(error)throw error;del.forEach(dropSynced)}
     const tj=JSON.stringify(tries);if(tj!==syncedTries){const {error}=await sb.from('ohdap_profile').update({tries,updated_at:new Date().toISOString()}).eq('user_id',me.id);if(error)throw error;syncedTries=tj}
-    const d=new Date();syncMsg(`저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);
+    keepPend();const d=new Date();syncMsg(`저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);
   }catch(e){syncMsg('저장 실패 · 다시 시도 중');clearTimeout(syncT);syncT=setTimeout(flush,8000)}}
-addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
+// 다시 화면으로 돌아왔을 때 다른 기기에서 바뀐 오답을 가져온다
+async function pull(){if(!sb||!me||flushing||Date.now()-pullAt<10000)return;pullAt=Date.now();
+  try{const rows=await fetchAll(()=>sb.from('ohdap_notes').select('pid,updated_at').eq('user_id',me.id).order('pid')),have=new Set(rows.map(r=>r.pid)),ch=[];
+    const need=rows.filter(r=>stamp[r.pid]!==at(r.updated_at)&&!isDirty(r.pid)).map(r=>r.pid);
+    for(const r of need.length?await rowsOf('pid,data,updated_at',need):[])if(!isDirty(r.pid)){notes[r.pid]=freshNote(r.data);setSynced(r.pid,JSON.stringify(notes[r.pid]),r.updated_at,r.data);ch.push(r.pid)}
+    const open=document.querySelector('.pad.full canvas[data-ink]')?.dataset.ink;
+    for(const p of Object.keys(synced))if(!have.has(p)&&!isDirty(p)&&p!==open){delete notes[p];dropSynced(p);ch.push(p)}
+    if(ch.length){afterMerge(ch);count()}
+  }catch(e){}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush();else if(me)flush().then(pull)});
+addEventListener('pagehide',keepPend);
+addEventListener('online',()=>flush());
+// 비밀번호가 틀린 것과 인터넷·서버 문제를 나눠서 알려 준다
+function netErr(e){if(e.status===429)return '잠깐 사이에 너무 많이 시도했어요. 조금 뒤에 다시 해 주세요.';
+  return navigator.onLine===false||e.status===0||e.status>=500||/fetch|network|load failed|timeout/i.test(e.message||'')?'서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.':''}
 function loginView(msg){
   for(const k in VIEWS)$('nv-'+k).classList.remove('on');document.querySelector('nav').hidden=true;
   $('app').innerHTML=`<form class="login" id="lf" autocomplete="on"><h1>수학 기출 오답노트</h1>
@@ -12600,10 +12652,10 @@ function loginView(msg){
     if(pw.length<6)return $('l-err').textContent='비밀번호는 6자 이상이에요.';
     if(isNew){if(!nm)return $('l-err').textContent='처음 가입할 때는 이름을 적어 주세요.';
       const {data,error}=await sb.auth.signUp({email:mail(id),password:pw,options:{data:{sid:id,name:nm}}});
-      if(error)return $('l-err').textContent=/registered|exists/i.test(error.message)?'이미 가입된 학번이에요. 로그인을 눌러 주세요.':'가입하지 못했어요: '+error.message;
+      if(error)return $('l-err').textContent=netErr(error)||(/registered|exists/i.test(error.message)?'이미 가입된 학번이에요. 로그인을 눌러 주세요.':'가입하지 못했어요: '+error.message);
       if(!data.session)return $('l-err').textContent='가입은 됐지만 로그인되지 않았어요. 선생님께 이메일 확인 설정을 꺼 달라고 말씀드리세요.';
     }else{const {error}=await sb.auth.signInWithPassword({email:mail(id),password:pw});
-      if(error)return $('l-err').textContent='학번 또는 비밀번호가 맞지 않아요.'}
+      if(error)return $('l-err').textContent=netErr(error)||(/invalid/i.test(error.message)?'학번 또는 비밀번호가 맞지 않아요.':'로그인하지 못했어요: '+error.message)}
     start()};
   $('lf').onsubmit=e=>{e.preventDefault();go(false)};$('l-new').onclick=()=>go(true);
 }
@@ -12615,16 +12667,24 @@ async function start(){
     let {data:prof,error}=await sb.from('ohdap_profile').select('*').eq('user_id',u.id).maybeSingle();if(error)throw error;
     if(!prof){const r=await sb.from('ohdap_profile').insert({user_id:u.id,sid:md.sid||'',name:md.name||'',tries:{}}).select().single();if(r.error)throw r.error;prof=r.data}
     me={id:u.id,sid:prof.sid,name:prof.name,teacher:!!prof.is_teacher};
-    const {data:rows,error:e2}=await sb.from('ohdap_notes').select('pid,data').eq('user_id',u.id);if(e2)throw e2;
+    const rows=await fetchAll(()=>sb.from('ohdap_notes').select('pid,data,updated_at').eq('user_id',u.id).order('pid'));
     // 이 기기에 로그인 전 써 둔 오답노트가 있으면 처음 한 번 옮긴다
     const local=load('ohdap.v1.notes',{}),localT=load('ohdap.v1.tries',{});
     K.notes='ohdap.v1.notes.'+u.id;K.tries='ohdap.v1.tries.'+u.id;
-    notes={};rows.forEach(r=>{notes[r.pid]=r.data;synced[r.pid]=JSON.stringify(r.data)});
+    notes={};rows.forEach(r=>{notes[r.pid]=freshNote(r.data);setSynced(r.pid,JSON.stringify(r.data),r.updated_at,r.data)});
+    // 지난번에 못 올린 것 되살리기
+    pendPre='ohdap.v1.pend.'+u.id+'.';
+    for(const k of Object.keys(localStorage).filter(k=>k.startsWith(pendPre))){const pid=k.slice(pendPre.length),x=load(k,null);mine.add(pid);if(!x)continue;
+      const R=notes[pid],same=x.b&&x.b.t===stamp[pid];
+      if(!x.n){if(R&&same)delete notes[pid]}
+      else notes[pid]=freshNote(!R||same?x.n:mergeNote(x.b&&x.b.k,x.n,R))}
+    // 예전 방식으로 이 기기에 통째로 남아 있던 사본: 서버보다 획이 더 있거나 서버에 없는 것만 한 번 옮기고 지운다
+    for(const [pid,n] of Object.entries(load(K.notes,{}))){if(mine.has(pid)||!n||!n.snap)continue;if(!notes[pid])notes[pid]=freshNote(n);
+      else{const a=new Set(keysOf(n)),b=keysOf(notes[pid]);if(a.size>b.length&&b.every(q=>a.has(q)))notes[pid]=freshNote(n)}}
     tries=prof.tries||{};syncedTries=JSON.stringify(tries);
-    if(!rows.length&&Object.keys(local).length){notes=local;tries=Object.assign({},localT,tries);toast('이 기기에 있던 오답노트를 내 계정으로 옮겼어요')}
-    for(const n of Object.values(notes)){fixKind(n);const q=BASE.find(p=>p.id===n.pid);if(q){if(q.answer&&!n.snap.answer)n.snap.answer=q.answer;n.snap.subj=q.subj;n.snap.unit=q.unit}}
-    save(K.notes,notes);save(K.tries,tries);
-  }catch(e){return loginView('서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요. ('+(e.message||e)+')')}
+    if(!rows.length&&Object.keys(local).length){notes=Object.assign({},local,notes);Object.values(notes).forEach(freshNote);tries=Object.assign({},localT,tries);toast('이 기기에 있던 오답노트를 내 계정으로 옮겼어요')}
+    save(K.tries,tries);keepPend();localStorage.removeItem(K.notes);
+  }catch(e){me=null;return loginView('서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요. ('+(e.message||e)+')')}
   document.querySelector('nav').hidden=false;$('nv-teacher').hidden=!me.teacher;setWho();
   onSaved=k=>{if(k===K.notes||k===K.tries)scheduleSync()};
   render();flush();
