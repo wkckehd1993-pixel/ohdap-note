@@ -85,6 +85,11 @@ h1{font-size:22px;font-weight:800;color:var(--navy);line-height:1.3}
 .qfoot button:last-child{border-right:0}
 .qfoot button.pri{color:var(--c)}
 .qfoot button.in{color:var(--hl)}
+.qfoot .chk{display:flex;align-items:center;justify-content:center;gap:8px}
+.chk i{width:20px;height:20px;border:2px solid var(--mut);border-radius:5px;background:var(--card);display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:900;line-height:1;color:#fff;flex:none}
+.chk.on{color:var(--ok)}.chk.on i{background:var(--ok);border-color:var(--ok)}
+.st{font-size:11px;font-weight:800;border-radius:10px;padding:2px 8px;white-space:nowrap}
+.st.done{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}.st.wrong{color:var(--no);background:color-mix(in srgb,var(--no) 10%,transparent)}
 .verdict{margin:0 14px 12px;padding:9px 12px;border-radius:8px;font-size:13.5px;font-weight:600}
 .verdict.ok{background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok)}
 .verdict.no{background:color-mix(in srgb,var(--no) 10%,transparent);color:var(--no)}
@@ -12807,7 +12812,7 @@ const save=(k,v)=>{onSaved&&onSaved(k);if(me&&k===K.notes)return true; // 로그
   try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast('저장 공간이 부족해요. 사진을 줄이거나 오답노트를 백업한 뒤 정리해 주세요.');return false}};
 let notes=load(K.notes,{});      // pid → 오답 기록
 let custom=load(K.custom,[]);    // 선생님이 등록한 문제
-let tries=load(K.tries,{});      // pid → {ans, ok}
+let tries=load(K.tries,{});      // pid → 1(풀었어요에 체크) 또는 예전 채점 기록 {ans, ok}
 let ui=Object.assign({tab:'unit',subj:'m1',unit:'',pts:'',ns:'',nu:'',np:'',exam:'',part:'',fs:'',fr:'',fst:''},load(K.ui,{}));
 const allP=()=>[...BASE,...custom];
 const P=id=>allP().find(p=>p.id===id);
@@ -12841,17 +12846,25 @@ function addNote(p,my,manual){
 
 /* ───────── 문제 카드 ───────── */
 const shownA=new Set();
+// 푼 상태: 오답노트에 있으면 '오답', '풀었어요'에 체크했으면 '푼 문제', 나머지는 '안 푼 문제'
+const STS=[['none','안 푼 문제'],['done','푼 문제'],['wrong','오답']];
+const stOf=id=>notes[id]?'wrong':tries[id]?'done':'none';
+let stIds=[]; // 지금 고른 시험·단원의 문항(풀이 상태로 거르기 전)
+function stChips(){const c={none:0,done:0,wrong:0};for(const id of stIds)c[stOf(id)]++;
+  return `<span class="ptl">풀이</span><button class="chip ${!ui.st?'on':''}" data-st="">전체 ${stIds.length}</button>`+STS.map(([k,l])=>`<button class="chip ${ui.st===k?'on':''}" data-st="${k}">${l} ${c[k]}</button>`).join('')}
+function stRefresh(){const e=$('stbar');if(e)e.innerHTML=stChips()}
 function qCard(p){
-  const s=SM[p.subj]||SUBJ[0],t=tries[p.id],inN=!!notes[p.id];
+  const s=SM[p.subj]||SUBJ[0],st=stOf(p.id),inN=st==='wrong';
   const sh=shownA.has(p.id);
   const ans=p.essay?`<div class="ansline" style="padding-top:8px">${hasSol(p)?`<button data-qa="${esc(p.id)}" aria-expanded="${sh}">${sh?'예시답안 가리기':'예시답안 보기'}</button>`:'<span class="hint">예시답안이 공개되지 않은 문제</span>'}</div>${sh&&hasSol(p)?solImgs(p):''}`
    :`<div class="ansline" style="padding-top:8px">${p.answer?`<button data-qa="${esc(p.id)}">${sh?'정답 가리기':'정답 보기'}</button>${sh?`<span>정답 <span class="rt">${esc(ansTxt(p,String(p.answer)))}</span></span>`:''}`:'<span class="hint">정답 등록 전</span>'}</div>`;
   const v='';
   return `<article class="card" style="--c:${s.c}" id="q-${esc(p.id)}">
-   <div class="qtop">${numTag(p.no)}<span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span>${p.pts?`<span class="pts">${esc(p.pts)}점</span>`:''}</div>
+   <div class="qtop">${numTag(p.no)}<span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span>${st==='none'?'':`<span class="st ${st}">${st==='done'?'✓ 푼 문제':'오답'}</span>`}${p.pts?`<span class="pts">${esc(p.pts)}점</span>`:''}</div>
    <div class="qbody">${esc(p.text)}${p.img?`<img class="qimg" src="${esc(p.img)}" alt="${esc(p.exam)} ${esc(p.no)}번 문제" loading="lazy">`:''}</div>
    ${ans}${v}
    <div class="qfoot">
+     ${inN?'':`<button class="chk ${st==='done'?'on':''}" role="checkbox" aria-checked="${st==='done'}" data-chk="${esc(p.id)}"><i>${st==='done'?'✓':''}</i>풀었어요</button>`}
      <button class="${inN?'in':'pri'}" data-add="${esc(p.id)}">${inN?'오답노트에 있음 · 보러 가기':'오답노트에 담기'}</button>
    </div></article>`;
 }
@@ -12863,7 +12876,7 @@ function grade(p,a){
   else if(notes[p.id]){/* 오답노트에 있는 문제를 맞힘 */}
   rerenderCard(p.id);
 }
-function rerenderCard(id){const el=$('q-'+id),p=P(id);if(!el||!p)return;const w=document.createElement('div');w.innerHTML=qCard(p);const n=w.firstElementChild;el.replaceWith(n);math(n)}
+function rerenderCard(id){const el=$('q-'+id),p=P(id);if(!el||!p)return;const w=document.createElement('div');w.innerHTML=qCard(p);const n=w.firstElementChild;el.replaceWith(n);math(n);stRefresh()}
 
 /* ───────── 화면: 기출문제 ───────── */
 // 시험 이름 → 시행 연도·달. 수능 예시문항·예비시행은 연도 목록 대신 '예시문항' 묶음(y=9999)에. 예: '2027학년도 6월 모평' → 2026년 6월, '2025년 3월 학평 가형' → 2025년 3월
@@ -12922,8 +12935,11 @@ function viewProblems(){
     list=inP.sort((a,b)=>(a.no||0)-(b.no||0)||ord.indexOf(a.subj)-ord.indexOf(b.subj));
     title=`${ui.exam} ${list.length}문항`;
   }
+  stIds=list.map(p=>p.id);if(ui.st&&!STS.some(x=>x[0]===ui.st))ui.st='';
+  if(ui.st){list=list.filter(p=>stOf(p.id)===ui.st);title=title.replace(/ ?\d+문항$/,'')+` · ${STS.find(x=>x[0]===ui.st)[1]} ${list.length}문항`}
+  h+=`<div class="units pts" id="stbar" style="--c:${col};margin-top:0">${stChips()}</div>`;
   h+=`<div class="head2" style="--c:${col}"><span>${esc(title)}</span></div>`;
-  h+=list.length?'<div class="list">'+list.map(qCard).join('')+'</div>':'<div class="empty"><b>아직 문제가 없어요</b>다른 단원이나 배점을 골라 보세요.</div>';
+  h+=list.length?'<div class="list">'+list.map(qCard).join('')+'</div>':ui.st&&stIds.length?`<div class="empty"><b>${{none:'모두 풀었어요',done:'아직 풀었다고 체크한 문제가 없어요',wrong:'여기에는 오답노트에 담은 문제가 없어요'}[ui.st]}</b>위에서 ‘전체’를 누르면 모든 문제가 보여요.</div>`:'<div class="empty"><b>아직 문제가 없어요</b>다른 단원이나 배점을 골라 보세요.</div>';
   if(ui.tab==='unit'&&SM[ui.subj].old)h+=`<p class="sample" style="margin-top:12px">${esc(SM[ui.subj].name)}는 2028학년도 수능부터 빠지는 과목이에요. 2027학년도 수능까지 시행된 기출문제로 구성합니다.</p>`;
   return h;
 }
@@ -13515,6 +13531,8 @@ $('app').addEventListener('click',e=>{
   else if(d.npts!==undefined){ui.np=d.npts;persistUI();render(true)}
   else if(d.pts!==undefined&&b.classList.contains('chip')){ui.pts=d.pts;persistUI();render(true)}
   else if(d.unit!==undefined&&b.classList.contains('chip')&&!d.reason){ui.unit=d.unit;persistUI();render(true)}
+  else if(d.st!==undefined&&b.classList.contains('chip')){ui.st=d.st;persistUI();render(true)}
+  else if(d.chk){if(tries[d.chk])delete tries[d.chk];else tries[d.chk]=1;save(K.tries,tries);rerenderCard(d.chk)}
   else if(d.euniv){ui.eu=d.euniv;ui.ex='';persistUI();render(true)}
   else if(d.eexam){ui.ex=d.eexam;persistUI();render(true)}
   else if(d.exam){ui.exam=d.exam;ui.part='';persistUI();render(true)}
@@ -13522,7 +13540,7 @@ $('app').addEventListener('click',e=>{
   else if(d.qa){shownA.has(d.qa)?shownA.delete(d.qa):shownA.add(d.qa);rerenderCard(d.qa)}
   else if(d.short){const p=P(d.short),v=$('sa-'+p.id).value.trim();if(!v)return toast('답을 입력해 주세요');grade(p,v)}
   else if(d.reset){delete tries[d.reset];save(K.tries,tries);rerenderCard(d.reset)}
-  else if(d.add){const p=P(d.add);if(notes[p.id]){location.hash='notes';setTimeout(()=>$('n-'+p.id)?.scrollIntoView({block:'start'}),50)}else{addNote(p,tries[p.id]&&!tries[p.id].ok?tries[p.id].ans:'',true);toast('오답노트에 담았어요');rerenderCard(p.id)}}
+  else if(d.add){const p=P(d.add);if(notes[p.id]){location.hash='notes';setTimeout(()=>$('n-'+p.id)?.scrollIntoView({block:'start'}),50)}else{addNote(p,tries[p.id]&&tries[p.id].ok===false?tries[p.id].ans:'',true);toast('오답노트에 담았어요');rerenderCard(p.id)}}
   else if(d.go){e.preventDefault();location.hash='notes';setTimeout(()=>$('n-'+d.go)?.scrollIntoView({block:'start'}),50)}
   else if(d.gn)toGoodnotes(d.gn);
   else if(d.tool){if(d.tool==='lasso'){if(tool.t!=='lasso')toast('옮길 글씨나 그래프를 펜슬로 빙 둘러 그리세요')}else dropSel();tool.t=d.tool;if(d.color)tool.c=d.color;savePen();markTools()}
@@ -13574,7 +13592,11 @@ const isDirty=pid=>notes[pid]?synced[pid]!==JSON.stringify(notes[pid]):synced[pi
 function mergeNote(baseKeys,L,R){const B=new Set(baseKeys||[]),lk=keysOf(L),rk=keysOf(R),ls=new Set(lk),rs=new Set(rk);
   const out=((R.ink&&R.ink.s)||[]).filter((_,i)=>ls.has(rk[i])||!B.has(rk[i])).concat(((L.ink&&L.ink.s)||[]).filter((_,i)=>!rs.has(lk[i])&&!B.has(lk[i])));
   return Object.assign({},R,L,{ink:{h:Math.max((L.ink&&L.ink.h)||700,(R.ink&&R.ink.h)||700),s:out}})}
+// '풀었어요' 체크: 이 기기에서 바꾼 것(base와 다른 것)만 서버 기록 위에 얹는다
+function mergeTries(base,L,R){const o=Object.assign({},R);for(const k of new Set([...Object.keys(base),...Object.keys(L)]))if(JSON.stringify(base[k])!==JSON.stringify(L[k])){if(L[k]===undefined)delete o[k];else o[k]=L[k]}return o}
+const triesDirty=()=>JSON.stringify(tries)!==syncedTries;
 function keepPend(){if(!me)return;let full=false;
+  try{if(!triesDirty())localStorage.removeItem(K.tries+'.base');else if(!localStorage.getItem(K.tries+'.base'))localStorage.setItem(K.tries+'.base',syncedTries)}catch(e){full=true}
   for(const pid of new Set([...Object.keys(notes),...Object.keys(synced),...mine])){const k=pendPre+pid;
     if(isDirty(pid)){try{localStorage.setItem(k,JSON.stringify({n:notes[pid]||null,b:synced[pid]===undefined?null:{t:stamp[pid],k:baseK[pid]}}));mine.add(pid)}catch(e){full=true}}
     else if(mine.has(pid)){localStorage.removeItem(k);mine.delete(pid)}}
@@ -13601,7 +13623,9 @@ async function flushOnce(){keepPend();
         const {error}=await sb.from('ohdap_notes').upsert(L.map(x=>({user_id:me.id,pid:x.pid,data:JSON.parse(x.j),updated_at:t})));if(error)throw error;
         L.forEach(x=>setSynced(x.pid,x.j,t,JSON.parse(x.j)))}}
     if(del.length){const {error}=await sb.from('ohdap_notes').delete().eq('user_id',me.id).in('pid',del);if(error)throw error;del.forEach(dropSynced)}
-    const tj=JSON.stringify(tries);if(tj!==syncedTries){const {error}=await sb.from('ohdap_profile').update({tries,updated_at:new Date().toISOString()}).eq('user_id',me.id);if(error)throw error;syncedTries=tj}
+    if(triesDirty()){const {data,error:e1}=await sb.from('ohdap_profile').select('tries').eq('user_id',me.id).single();if(e1)throw e1;
+      const R=JSON.stringify(data.tries||{});if(R!==syncedTries){tries=mergeTries(JSON.parse(syncedTries),tries,data.tries||{});syncedTries=R;localStorage.setItem(K.tries+'.base',R);localStorage.setItem(K.tries,JSON.stringify(tries))}
+      const tj=JSON.stringify(tries),{error}=await sb.from('ohdap_profile').update({tries:JSON.parse(tj),updated_at:new Date().toISOString()}).eq('user_id',me.id);if(error)throw error;syncedTries=tj}
     keepPend();const d=new Date();syncMsg(`저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);
   }catch(e){syncMsg('저장 실패 · 다시 시도 중');clearTimeout(syncT);syncT=setTimeout(flush,8000)}}
 // 다시 화면으로 돌아왔을 때 다른 기기에서 바뀐 오답을 가져온다
@@ -13611,7 +13635,9 @@ async function pull(){if(!sb||!me||flushing||Date.now()-pullAt<10000)return;pull
     for(const r of need.length?await rowsOf('pid,data,updated_at',need):[])if(!isDirty(r.pid)){notes[r.pid]=freshNote(r.data);setSynced(r.pid,JSON.stringify(notes[r.pid]),r.updated_at,r.data);ch.push(r.pid)}
     const open=document.querySelector('.pad.full canvas[data-ink]')?.dataset.ink;
     for(const p of Object.keys(synced))if(!have.has(p)&&!isDirty(p)&&p!==open){delete notes[p];dropSynced(p);ch.push(p)}
-    if(ch.length){afterMerge(ch);count()}
+    const {data:pf}=await sb.from('ohdap_profile').select('tries').eq('user_id',me.id).single();let tc=false;
+    if(pf&&!triesDirty()){const o=JSON.parse(syncedTries),R=pf.tries||{};tc=[...new Set([...Object.keys(o),...Object.keys(R)])].some(k=>JSON.stringify(o[k])!==JSON.stringify(R[k]));if(tc){tries=R;syncedTries=JSON.stringify(R);localStorage.setItem(K.tries,syncedTries)}}
+    if(ch.length||(tc&&cur()==='problems')){afterMerge(ch);count()}
   }catch(e){}}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush();else if(me)flush().then(pull)});
 addEventListener('pagehide',keepPend);
@@ -13664,6 +13690,8 @@ async function start(){
     for(const [pid,n] of Object.entries(load(K.notes,{}))){if(mine.has(pid)||!n||!n.snap)continue;if(!notes[pid])notes[pid]=freshNote(n);
       else{const a=new Set(keysOf(n)),b=keysOf(notes[pid]);if(a.size>b.length&&b.every(q=>a.has(q)))notes[pid]=freshNote(n)}}
     tries=prof.tries||{};syncedTries=JSON.stringify(tries);
+    const tb=load(K.tries+'.base',null);if(tb)tries=mergeTries(tb,load(K.tries,{}),tries); // 지난번에 못 올린 체크 되살리기
+    if(tb)localStorage.setItem(K.tries+'.base',syncedTries);
     if(!rows.length&&Object.keys(local).length){notes=Object.assign({},local,notes);Object.values(notes).forEach(freshNote);tries=Object.assign({},localT,tries);toast('이 기기에 있던 오답노트를 내 계정으로 옮겼어요')}
     save(K.tries,tries);keepPend();localStorage.removeItem(K.notes);
   }catch(e){me=null;return loginView('서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요. ('+(e.message||e)+')')}
