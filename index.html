@@ -250,7 +250,20 @@ details.more .photos{margin-top:6px}
 .calc .ck button:active{background:#dfe5f2}
 .calc .ck .op{background:#f3f1ec}.calc .ck .eq{grid-column:1/-1;background:#1a2744;color:#fff}.calc .ck .eq:active{background:#33446e}
 .calc .ck .fr{font-size:12px;margin:0}
-@media print{.calc{display:none}}
+.mbtn{position:fixed;left:16px;bottom:16px;z-index:30;height:44px;padding:0 15px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--navy);font-size:14px;font-weight:700;box-shadow:0 3px 12px rgba(0,0,0,.14);cursor:pointer}
+.mbtn[hidden],.padopen .mbtn{display:none}
+.mus{right:auto;left:16px;width:340px;display:flex;flex-direction:column;max-height:calc(100dvh - 24px);user-select:auto;-webkit-user-select:auto}.mus.mini{width:260px}
+.mus .cbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mus .cbar button{flex:none}
+.mus .mp{flex:none;height:200px;background:#000}.mus .mp:empty{display:none}.mus .mp iframe{display:block;width:100%;height:100%;border:0}
+.mus.mini .musb{display:none}.mus .musb{padding:10px 12px;overflow-y:auto;min-height:0}
+.mus form{display:flex;gap:6px}.mus input{flex:1;min-width:0;height:42px;border:1px solid #cfccc4;border-radius:9px;padding:0 11px;font-size:16px;font-family:inherit;color:#1a2744;background:#fff}
+.mus form button{border:0;border-radius:9px;background:#1a2744;color:#fff;font-size:14px;font-weight:700;padding:0 14px}
+.mus .mq{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 4px}.mus .mq button{border:1px solid #e3e1db;border-radius:16px;background:#f7f5f0;color:#1a2744;font-size:13px;font-weight:600;padding:6px 11px}
+.mus .mh{font-size:12px;font-weight:700;color:#5b6478;margin:10px 0 2px}.mus .mh a{color:inherit}
+.mus .mr{display:flex;gap:10px;align-items:center;width:100%;border:0;border-top:1px solid #eeece6;background:none;color:#1a2744;text-align:left;padding:8px 0;cursor:pointer;font-family:inherit}
+.mus .mr img{width:124px;height:70px;object-fit:cover;border-radius:7px;background:#e3e1db;flex:none}.mus .mr span{min-width:0;font-size:13px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mus .mr small{display:block;font-weight:500;color:#5b6478}.mus .mr.on span{color:#c92a2a}
+@media print{.calc,.mbtn{display:none}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--navy);color:var(--bg);padding:11px 18px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .modal{position:fixed;inset:0;background:rgba(26,39,68,.5);display:none;align-items:center;justify-content:center;padding:18px;z-index:40}
@@ -279,6 +292,8 @@ details.more .photos{margin-top:6px}
   <span class="who" id="who" hidden></span>
 </div></header>
 <main id="app"><p class="lead">불러오는 중…</p></main>
+<button class="mbtn" id="mbtn" hidden>🎵 음악</button>
+<div class="calc mus" id="mus" role="dialog" aria-label="유튜브 음악" hidden></div>
 <div class="calc" id="calc" role="dialog" aria-label="계산기" hidden></div>
 <div class="toast" id="toast" role="status"></div>
 <div id="gn-cap" aria-hidden="true"></div>
@@ -13104,6 +13119,7 @@ function noteCard(n){
            <button class="pt" data-clear="${id}" title="모두 지우기">모두 지우기</button>
            <button class="pt" data-axes="${id}" title="누를 때마다 x축·y축을 하나씩 그리기 (지우개·되돌리기 가능)">📈 축</button>
            <button class="pt" data-calc="1" title="분수·소수·큰 수 계산기">🧮 계산기</button>
+           ${CFG.ytKey?'<button class="pt" data-mus="1" title="유튜브에서 음악을 찾아 들으며 풀기">🎵 음악</button>':''}
            <button class="pt" data-snap="1" title="선이나 원을 그리고 펜을 잠깐 멈추면 반듯한 직선·원으로">📏 직선·원</button>
            <button class="pt" data-zoom="${id}" title="두 손가락으로 벌리면 확대돼요. 누르면 원래 크기로">100%</button>
            <button class="pt qt" data-qtoggle="1" title="문제 그림 접기/펴기">문제 접기</button>
@@ -13463,6 +13479,46 @@ function calcAt(x,y){const B=$('calc');B.style.right=B.style.bottom='auto';B.sty
 addEventListener('resize',()=>{const B=$('calc');if(!B.hidden&&B.style.left)calcAt(parseFloat(B.style.left),parseFloat(B.style.top))});
 addEventListener('keydown',e=>{if($('calc').hidden||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
   const k={'*':'×',Enter:'=',Backspace:'del',Delete:'C',Escape:'x'}[e.key]||(/^[-+/().=0-9]$/.test(e.key)?e.key:'');if(!k)return;e.preventDefault();e.stopImmediatePropagation();k==='x'?calcOpen(false):calcKey(k)},true);
+// ───────── 유튜브 음악: '음악' 분류의 영상만 검색해 작은 창에서 튼다 (config.js 의 ytKey 가 있을 때만 보임) ─────────
+// 검색은 사이트 전체에서 하루 100번까지라, 같은 검색은 이 기기에 하루 동안 두었다가 다시 쓴다. 창은 유튜브 규정대로 200px 이상으로 늘 보이게 하고, 닫으면 멈춘다
+const MUSK='ohdap.v1.mus',MUSQ=['집중 잘되는 피아노','로파이 공부 음악','잔잔한 클래식','재즈 카페 음악','빗소리'];
+let mus=Object.assign({cache:{},recent:[]},load(MUSK,{})),musList=[],musNow='',musN=0;
+const musSave=()=>{try{localStorage.setItem(MUSK,JSON.stringify(mus))}catch(e){}};
+const unent=t=>{const x=document.createElement('textarea');x.innerHTML=t;return x.value};
+const musRows=l=>l.map(x=>`<button class="mr ${x.id===musNow?'on':''}" data-mv="${esc(x.id)}"><img src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt="" loading="lazy"><span>${esc(x.t)}<small>${esc(x.c)}</small></span></button>`).join('');
+function musDraw(msg){const o=$('mus-out');if(!o)return;
+  o.innerHTML=(msg?`<p class="mh" role="status">${esc(msg)}</p>`:'')+(musList.length?`<div class="mh">유튜브(YouTube) 검색 결과</div>${musRows(musList)}`:'')+(mus.recent.length?`<div class="mh">최근 들은 음악</div>${musRows(mus.recent)}`:'')+'<div class="mh"><a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 약관</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a></div>'}
+async function musFind(q){q=q.trim().replace(/\s+/g,' ');if(!q)return;const no=++musN,key=q.toLowerCase(),day=864e5;$('mus').querySelector('input').value=q;
+  for(const k in mus.cache)if(Date.now()-mus.cache[k].at>day)delete mus.cache[k];
+  if(mus.cache[key]){musList=mus.cache[key].l;musSave();return musDraw()}
+  musList=[];musDraw('찾는 중…');
+  try{const u='https://www.googleapis.com/youtube/v3/search?'+new URLSearchParams({part:'snippet',type:'video',videoCategoryId:'10',videoEmbeddable:'true',videoSyndicated:'true',safeSearch:'strict',regionCode:'KR',relevanceLanguage:'ko',maxResults:'20',fields:'items(id/videoId,snippet(title,channelTitle))',q,key:CFG.ytKey});
+    const res=await fetch(u),j=await res.json().catch(()=>({}));if(no!==musN)return;
+    if(!res.ok){const why=JSON.stringify(j.error||'');return musDraw(/quota|rateLimit/i.test(why)?'오늘 쓸 수 있는 유튜브 검색 횟수를 다 썼어요. 내일 다시 되고, 최근 들은 음악은 지금도 들을 수 있어요.':'유튜브 검색이 안 돼요. 선생님께 알려 주세요. ('+res.status+')')}
+    musList=(j.items||[]).filter(x=>x.id&&/^[\w-]{11}$/.test(x.id.videoId)).map(x=>({id:x.id.videoId,t:unent(x.snippet.title),c:unent(x.snippet.channelTitle)}));
+    if(musList.length){mus.cache[key]={at:Date.now(),l:musList};musSave()}
+    musDraw(musList.length?'':'찾은 음악이 없어요. 다른 말로 찾아보세요.');$('mus').querySelector(".musb").scrollTop=0
+  }catch(e){if(no===musN)musDraw('유튜브에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.')}}
+function musPlay(id){const from=musList.some(x=>x.id===id)?musList:mus.recent,i=from.findIndex(x=>x.id===id),x=from[i];if(!x)return;musNow=id;
+  const next=from.slice(i+1).concat(from.slice(0,i)).map(y=>y.id).join(','); // 끝나면 목록의 다음 음악으로
+  mus.recent=[x,...mus.recent.filter(y=>y.id!==id)].slice(0,8);musSave();
+  const o=location.protocol.startsWith('http')?{origin:location.origin}:{};
+  $('mus').querySelector('.mp').innerHTML=`<iframe src="https://www.youtube.com/embed/${id}?${new URLSearchParams({autoplay:1,playsinline:1,rel:0,...(next?{playlist:next}:{}),...o})}" title="유튜브 음악 재생" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  musMini(true);musDraw()}
+function musMini(on){const B=$('mus');B.classList.toggle('mini',on);const b=B.querySelector('[data-mm]');b.textContent=on?'🔍':'—';b.setAttribute('aria-label',on?'다른 음악 찾기':'작게 보기');b.hidden=!musNow;floatAt(B)}
+// 화면 밖으로 나가지 않게 자리 맞추기
+function floatAt(B,x,y){const r=B.getBoundingClientRect();if(x===undefined){if(!B.style.left)return;x=r.left;y=r.top}
+  B.style.right=B.style.bottom='auto';B.style.left=Math.max(0,Math.min(innerWidth-B.offsetWidth,x))+'px';B.style.top=Math.max(0,Math.min(innerHeight-B.offsetHeight,y))+'px'}
+function musClose(){const B=$('mus');if(B.firstChild)B.querySelector('.mp').innerHTML='';musNow='';B.hidden=true}
+function musOpen(){const B=$('mus');if(!B.hidden){if(B.classList.contains('mini'))musMini(false);else if(musNow)musMini(true);else musClose();return}
+  if(!B.firstChild){B.innerHTML='<div class="cbar" style="touch-action:none"><span>🎵 유튜브 음악</span><button data-mm="1">—</button><button data-mx="1" aria-label="음악 끄고 닫기" title="음악 끄고 닫기">✕</button></div><div class="mp"></div><div class="musb"><form><input type="search" enterkeyhint="search" maxlength="60" placeholder="듣고 싶은 음악 검색" aria-label="듣고 싶은 음악 검색"><button>검색</button></form><div class="mq">'+MUSQ.map(q=>`<button data-mq="${q}">${q}</button>`).join('')+'</div><div id="mus-out"></div></div>';
+    B.addEventListener('submit',e=>{e.preventDefault();const i=B.querySelector('input');i.blur();musFind(i.value)});
+    B.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.mx)musClose();else if(d.mm)musMini(!B.classList.contains('mini'));else if(d.mq)musFind(d.mq);else if(d.mv)musPlay(d.mv)});
+    const h=B.querySelector('.cbar');let g=null;
+    h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=B.getBoundingClientRect();g=[e.clientX-r.left,e.clientY-r.top];h.setPointerCapture(e.pointerId)});
+    h.addEventListener('pointermove',e=>{if(g)floatAt(B,e.clientX-g[0],e.clientY-g[1])});['pointerup','pointercancel'].forEach(t=>h.addEventListener(t,()=>g=null))}
+  B.hidden=false;musMini(false);musDraw()}
+$('mbtn').onclick=musOpen;addEventListener('resize',()=>{if(!$('mus').hidden)floatAt($('mus'))});
 function togglePad(pad,force){const on=force!==undefined?force:!pad.classList.contains('full');if(on===pad.classList.contains('full')||pad._anim)return;if(!on){dropSel();calcOpen(false)}
   const b=pad.querySelector('.ptools [data-full]'),cv=pad.querySelector('canvas[data-ink]'),ink=inkOf(cv.dataset.ink);
   const clip=r=>`inset(${Math.max(0,r.top)}px ${Math.max(0,innerWidth-r.right)}px ${Math.max(0,innerHeight-r.bottom)}px ${Math.max(0,r.left)}px round 10px)`;
@@ -13604,7 +13660,7 @@ const VIEWS={problems:viewProblems,notes:viewNotes,teacher:viewTeacher}; // 문�
 function cur(){const h=location.hash.slice(1);if(h==='teacher'&&!(me&&me.teacher))return 'problems';return VIEWS[h]?h:'problems'}
 function render(keepScroll){
   if(CFG.url&&CFG.key&&!me){if(sb)loginView();return}
-  const v=cur(),y=scrollY;
+  const v=cur(),y=scrollY;$('mbtn').hidden=!CFG.ytKey;
   for(const k in VIEWS)$('nv-'+k).classList.toggle('on',k===v);
   $('app').innerHTML=VIEWS[v]();
   if(v==='manage')wireManage();
@@ -13661,6 +13717,7 @@ $('app').addEventListener('click',e=>{
   else if(d.full){togglePad(b.closest('.pad'))}
   else if(d.axes){addAxes(d.axes)}
   else if(d.calc){calcOpen()}
+  else if(d.mus){musOpen()}
   else if(d.snap){tool.snap=!tool.snap;savePen();markTools();toast(tool.snap?'직선·원 보정 켬: 선이나 원을 그리고 펜을 잠깐 멈추면 반듯해져요':'직선·원 보정 끔')}
   else if(d.qtoggle){const pad=b.closest('.pad'),on=pad.classList.toggle('noq');b.textContent=on?'문제 보기':'문제 접기';drawPad(pad.querySelector('canvas[data-ink]'))}
   else if(d.grow){const ik=inkOf(d.grow);if(ik.h>=MAXH)return toast('더 늘릴 수 없어요. 이 풀이 칸이 가장 긴 길이예요.');ik.h=Math.min(MAXH,ik.h+400);drawPad(document.querySelector(`canvas[data-ink="${d.grow}"]`));saveInk(d.grow)}
@@ -13754,6 +13811,7 @@ addEventListener('online',()=>flush());
 function netErr(e){if(e.status===429)return '잠깐 사이에 너무 많이 시도했어요. 조금 뒤에 다시 해 주세요.';
   return navigator.onLine===false||e.status===0||e.status>=500||/fetch|network|load failed|timeout/i.test(e.message||'')?'서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.':''}
 function loginView(msg){
+  $('mbtn').hidden=true;musClose();
   for(const k in VIEWS)$('nv-'+k).classList.remove('on');document.querySelector('nav').hidden=true;
   $('app').innerHTML=`<form class="login" id="lf" autocomplete="on"><h1>수학 기출 오답노트</h1>
    <p class="hint">학번과 비밀번호로 들어가요. 처음이면 이름까지 적고 ‘처음 가입하기’를 누르세요.</p>
