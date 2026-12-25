@@ -64,6 +64,8 @@ h1{font-size:22px;font-weight:800;color:var(--navy);line-height:1.3}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.04)}
 .qtop{display:flex;align-items:center;gap:8px;padding:11px 14px 0;flex-wrap:wrap}
 .num{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:800;background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c);flex:none}
+.num.lng{width:auto;min-width:26px;padding:0 8px;border-radius:13px;white-space:nowrap}
+.sol{padding:0 14px 10px}.sol .qimg{border-color:color-mix(in srgb,var(--ok) 35%,var(--line2))}
 .src{font-size:12px;font-weight:700;color:var(--sub)}
 .tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:color-mix(in srgb,var(--c) 10%,transparent);color:var(--c)}
 .pts{font-size:11px;color:var(--mut);font-weight:600;margin-left:auto}
@@ -296,6 +298,8 @@ const SUBJ=[
  {k:'com',name:'공통수학',sym:'x²',c:'#1098ad',units:['다항식','방정식과 부등식','행렬','도형의 방정식','집합과 명제','함수','유리함수와 무리함수']}
 ];
 const SM=Object.fromEntries(SUBJ.map(s=>[s.k,s]));
+// 대학별 수리논술(essay:1): 수능형 목록·문항 수에는 섞지 않고 '논술' 칸에 따로 모은다
+const ESS={k:'essay',name:'논술',sym:'論',c:'#5f3dc4',units:[]};
 const MK=['①','②','③','④','⑤'];
 
 /* ───────── 기출 문항 (공통 1~22, 선택 23~30) ─────────
@@ -11879,7 +11883,10 @@ const allP=()=>[...BASE,...custom];
 const P=id=>allP().find(p=>p.id===id);
 // 기출문제의 정답·단원·그림을 고치면 이미 담은 오답에도 반영
 const BM=new Map(BASE.map(p=>[p.id,p]));
-function freshNote(n){fixKind(n);const q=BM.get(n.pid);if(q)Object.assign(n.snap||(n.snap={}),{subj:q.subj,unit:q.unit,exam:q.exam,no:q.no,pts:q.pts,text:q.text,choices:q.choices,answer:q.answer,img:q.img||''});return n}
+function freshNote(n){fixKind(n);const q=BM.get(n.pid);if(q)Object.assign(n.snap||(n.snap={}),{subj:q.subj,unit:q.unit,exam:q.exam,no:q.no,pts:q.pts,text:q.text,choices:q.choices,answer:q.answer,img:q.img||''},q.essay?{essay:1,univ:q.univ,sol:q.sol||[]}:{});return n}
+const numTag=no=>`<span class="num${String(no??'').length>2?' lng':''}">${esc(no??'')}</span>`;
+const solImgs=p=>`<div class="sol">${p.sol.map((u,i)=>`<img class="qimg" src="${esc(u)}" alt="${esc(p.exam)} ${esc(p.no)}번 예시답안 ${i+1}" loading="lazy">`).join('')}</div>`;
+const hasSol=p=>!!(p.essay&&p.sol&&p.sol.length);
 Object.values(notes).forEach(freshNote);
 
 /* ───────── 도구 ───────── */
@@ -11897,7 +11904,7 @@ function count(){const n=Object.values(notes).filter(x=>!x.done).length;const c=
 function addNote(p,my,manual){
   const now=today(),old=notes[p.id];
   if(old){old.my=my??old.my;old.wrong=(old.wrong||1)+(manual?0:1);old.last=now;old.done=false}
-  else notes[p.id]={pid:p.id,snap:{subj:p.subj,unit:p.unit,exam:p.exam,no:p.no,pts:p.pts,text:p.text,choices:p.choices,answer:p.answer,img:p.img||''},
+  else notes[p.id]={pid:p.id,snap:{subj:p.subj,unit:p.unit,exam:p.exam,no:p.no,pts:p.pts,text:p.text,choices:p.choices,answer:p.answer,img:p.img||'',...(p.essay?{essay:1,univ:p.univ,sol:p.sol||[]}:{})},
     my:my??'',manual:!!manual,added:now,last:now,wrong:manual?0:1,kind:manual&&!my?'keep':'',reasons:[],memo:'',key:'',photos:[],retries:[],done:false};
   save(K.notes,notes);count();
 }
@@ -11907,10 +11914,11 @@ const shownA=new Set();
 function qCard(p){
   const s=SM[p.subj]||SUBJ[0],t=tries[p.id],inN=!!notes[p.id];
   const sh=shownA.has(p.id);
-  const ans=`<div class="ansline" style="padding-top:8px">${p.answer?`<button data-qa="${esc(p.id)}">${sh?'정답 가리기':'정답 보기'}</button>${sh?`<span>정답 <span class="rt">${esc(ansTxt(p,String(p.answer)))}</span></span>`:''}`:'<span class="hint">정답 등록 전</span>'}</div>`;
+  const ans=p.essay?`<div class="ansline" style="padding-top:8px">${hasSol(p)?`<button data-qa="${esc(p.id)}" aria-expanded="${sh}">${sh?'예시답안 가리기':'예시답안 보기'}</button>`:'<span class="hint">예시답안이 공개되지 않은 문제</span>'}</div>${sh&&hasSol(p)?solImgs(p):''}`
+   :`<div class="ansline" style="padding-top:8px">${p.answer?`<button data-qa="${esc(p.id)}">${sh?'정답 가리기':'정답 보기'}</button>${sh?`<span>정답 <span class="rt">${esc(ansTxt(p,String(p.answer)))}</span></span>`:''}`:'<span class="hint">정답 등록 전</span>'}</div>`;
   const v='';
   return `<article class="card" style="--c:${s.c}" id="q-${esc(p.id)}">
-   <div class="qtop"><span class="num">${esc(p.no??'')}</span><span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span>${p.pts?`<span class="pts">${esc(p.pts)}점</span>`:''}</div>
+   <div class="qtop">${numTag(p.no)}<span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span>${p.pts?`<span class="pts">${esc(p.pts)}점</span>`:''}</div>
    <div class="qbody">${esc(p.text)}${p.img?`<img class="qimg" src="${esc(p.img)}" alt="${esc(p.exam)} ${esc(p.no)}번 문제" loading="lazy">`:''}</div>
    ${ans}${v}
    <div class="qfoot">
@@ -11941,14 +11949,24 @@ function examInfo(e){
   return{y:0,m:12,ml:'기타',label:e,sub:''};
 }
 function viewProblems(){
-  const ps=allP();
+  const all=allP(),ps=all.filter(p=>!p.essay),es=all.filter(p=>p.essay);
+  if(ui.tab==='essay'&&!es.length)ui.tab='unit';
   // 예전에 골라 둔 단원이 다른 과목으로 옮겨졌으면 그 과목으로 따라간다
   if(!SM[ui.subj])ui.subj='m1';
   if(ui.unit&&!SM[ui.subj].units.includes(ui.unit)){const s=SUBJ.find(s=>s.units.includes(ui.unit));if(s)ui.subj=s.k;else ui.unit=''}
-  let h=`<h1>기출문제</h1><p class="lead">문제를 보고 오답노트에 담아 손으로 풀어 보세요. 정답은 '정답 보기'로 확인해요.</p>
-  <div class="tabs" role="tablist"><button data-tab="unit" class="${ui.tab==='unit'?'on':''}">과목별</button><button data-tab="exam" class="${ui.tab==='exam'?'on':''}">시험별</button></div>`;
+  let h=`<h1>기출문제</h1><p class="lead">문제를 보고 오답노트에 담아 손으로 풀어 보세요. ${ui.tab==='essay'?"다 푼 뒤 '예시답안 보기'로 내 풀이와 견주어 보세요.":"정답은 '정답 보기'로 확인해요."}</p>
+  <div class="tabs" role="tablist"><button data-tab="unit" class="${ui.tab==='unit'?'on':''}">과목별</button><button data-tab="exam" class="${ui.tab==='exam'?'on':''}">시험별</button>${es.length?`<button data-tab="essay" class="${ui.tab==='essay'?'on':''}">논술</button>`:''}</div>`;
   let list=[],title='',col='var(--navy)';
-  if(ui.tab==='unit'){
+  if(ui.tab==='essay'){
+    // 대학 → 학년도(시험) → 문항 번호 순서
+    const us=[...new Set(es.map(p=>p.univ))].sort((a,b)=>a.localeCompare(b,'ko'));if(!us.includes(ui.eu))ui.eu=us[0];
+    const inV=es.filter(p=>p.univ===ui.eu),xs=[...new Set(inV.map(p=>p.exam))].sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0)||a.localeCompare(b,'ko',{numeric:true}));if(!xs.includes(ui.ex))ui.ex=xs[0];
+    col=ESS.c;
+    h+=`<div class="units" style="--c:${col}">`+us.map(u=>`<button class="chip ${ui.eu===u?'on':''}" data-euniv="${esc(u)}">${esc(u)} ${es.filter(p=>p.univ===u).length}</button>`).join('')+'</div>';
+    h+='<div class="exams">'+xs.map(x=>{const m=x.match(/^(\d{4}학년도)\s*(.*)$/),rest=(m?m[2]:x).replace(ui.eu,'').trim();return `<button class="exam ${ui.ex===x?'on':''}" data-eexam="${esc(x)}"><b>${esc(m?m[1]:x)}</b><small>${m&&rest?esc(rest)+' · ':''}${inV.filter(p=>p.exam===x).length}문항</small></button>`}).join('')+'</div>';
+    list=inV.filter(p=>p.exam===ui.ex).sort((a,b)=>String(a.no).localeCompare(String(b.no),'ko',{numeric:true}));
+    title=`${ui.ex} ${list.length}문항`;
+  }else if(ui.tab==='unit'){
     h+='<div class="subjs">'+SUBJ.map(s=>`<button class="subj ${ui.subj===s.k?'on':''}" style="--c:${s.c}" data-subj="${s.k}"><span class="sym">${esc(s.sym)}</span><span><b>${esc(s.name)}</b><small>${ps.filter(p=>p.subj===s.k&&!p.dup).length}문항${s.old?' · ~2027 수능':''}</small></span></button>`).join('')+'</div>';
     const s=SM[ui.subj];col=s.c;
     h+=`<div class="units" style="--c:${s.c}"><button class="chip ${!ui.unit?'on':''}" data-unit="">전체</button>`+s.units.map(u=>`<button class="chip ${ui.unit===u?'on':''}" data-unit="${esc(u)}">${esc(u)}</button>`).join('')+'</div>';
@@ -11988,19 +12006,21 @@ function viewNotes(){
   <p class="print-name">이름: ____________ &nbsp; 출력일: ${today()}</p>`;
   if(!arr.length)return h+'<div class="empty"><b>오답노트가 비어 있어요</b>기출문제에서 ‘오답노트에 담기’를 누르면 여기에 모여요.<br><br><a class="btn navy" href="#problems" style="text-decoration:none;display:inline-block">기출문제 풀러 가기</a></div>'+backupRow();
   // 기출문제 과목별 탭처럼: 과목 카드 → 단원 칩 → 배점 칩
-  if(ui.ns&&!SM[ui.ns])ui.ns='';
-  const cnt=k=>arr.filter(n=>n.snap.subj===k).length;
+  // 논술은 과목 카드에 섞지 않고 '논술' 카드 하나로(그 안에서는 대학별 칩)
+  const grp=n=>n.snap.essay?'essay':n.snap.subj,NS=arr.some(n=>n.snap.essay)?[...SUBJ,ESS]:SUBJ,cs=NS.find(s=>s.k===ui.ns),uk=ui.ns==='essay'?'univ':'unit';
+  if(!cs)ui.ns='';
+  const cnt=k=>arr.filter(n=>grp(n)===k).length;
   h+='<div class="subjs six">'+`<button class="subj ${!ui.ns?'on':''}" style="--c:var(--navy)" data-nsubj=""><span class="sym">∑</span><span><b>전체</b><small>${arr.length}문항</small></span></button>`
-    +SUBJ.map(s=>`<button class="subj ${ui.ns===s.k?'on':''}" style="--c:${s.c}" data-nsubj="${s.k}"><span class="sym">${esc(s.sym)}</span><span><b>${esc(s.name)}</b><small>${cnt(s.k)}문항</small></span></button>`).join('')+'</div>';
-  const inS=arr.filter(n=>!ui.ns||n.snap.subj===ui.ns),col=ui.ns?SM[ui.ns].c:'var(--navy)';
-  if(ui.ns){const us=[...SM[ui.ns].units,...new Set(inS.map(n=>n.snap.unit).filter(u=>!SM[ui.ns].units.includes(u)))];if(ui.nu&&!us.includes(ui.nu))ui.nu='';
-    h+=`<div class="units" style="--c:${col}"><button class="chip ${!ui.nu?'on':''}" data-nunit="">전체 ${inS.length}</button>`+us.map(u=>`<button class="chip ${ui.nu===u?'on':''}" data-nunit="${esc(u)}">${esc(u)} ${inS.filter(n=>n.snap.unit===u).length}</button>`).join('')+'</div>'}
+    +NS.map(s=>`<button class="subj ${ui.ns===s.k?'on':''}" style="--c:${s.c}" data-nsubj="${s.k}"><span class="sym">${esc(s.sym)}</span><span><b>${esc(s.name)}</b><small>${cnt(s.k)}문항</small></span></button>`).join('')+'</div>';
+  const inS=arr.filter(n=>!ui.ns||grp(n)===ui.ns),col=cs?cs.c:'var(--navy)';
+  if(ui.ns){const us=[...cs.units,...new Set(inS.map(n=>n.snap[uk]).filter(u=>!cs.units.includes(u)))];if(ui.nu&&!us.includes(ui.nu))ui.nu='';
+    h+=`<div class="units" style="--c:${col}"><button class="chip ${!ui.nu?'on':''}" data-nunit="">전체 ${inS.length}</button>`+us.map(u=>`<button class="chip ${ui.nu===u?'on':''}" data-nunit="${esc(u)}">${esc(u)} ${inS.filter(n=>n.snap[uk]===u).length}</button>`).join('')+'</div>'}
   else ui.nu='';
-  const inU=inS.filter(n=>!ui.nu||n.snap.unit===ui.nu);
+  const inU=inS.filter(n=>!ui.nu||n.snap[uk]===ui.nu);
   if(ui.np==5&&!inU.some(n=>n.snap.pts==5))ui.np='';
-  h+=`<div class="units pts" style="--c:${col}"><span class="ptl">배점</span><button class="chip ${!ui.np?'on':''}" data-npts="">전체 ${inU.length}</button>`+[2,3,4,5].filter(k=>k<5||inU.some(n=>n.snap.pts==5)).map(k=>`<button class="chip ${ui.np==k?'on':''}" data-npts="${k}">${k}점 ${inU.filter(n=>n.snap.pts==k).length}</button>`).join('')+'</div>';
+  if(ui.ns==='essay')ui.np='';else h+=`<div class="units pts" style="--c:${col}"><span class="ptl">배점</span><button class="chip ${!ui.np?'on':''}" data-npts="">전체 ${inU.length}</button>`+[2,3,4,5].filter(k=>k<5||inU.some(n=>n.snap.pts==5)).map(k=>`<button class="chip ${ui.np==k?'on':''}" data-npts="${k}">${k}점 ${inU.filter(n=>n.snap.pts==k).length}</button>`).join('')+'</div>';
   const f=inU.filter(n=>!ui.np||n.snap.pts==ui.np);
-  h+=`<div class="head2" style="--c:${col}"><span>${esc(ui.ns?SM[ui.ns].name:'전체')}${ui.nu?' · '+esc(ui.nu):''}${ui.np?' · '+ui.np+'점':''} 오답 ${f.length}문항</span><button class="btn no-print" id="b-print">인쇄·PDF</button></div>`;
+  h+=`<div class="head2" style="--c:${col}"><span>${esc(cs?cs.name:'전체')}${ui.nu?' · '+esc(ui.nu):''}${ui.np?' · '+ui.np+'점':''} 오답 ${f.length}문항</span><button class="btn no-print" id="b-print">인쇄·PDF</button></div>`;
   h+=f.length?'<div class="list">'+f.map(noteCard).join('')+'</div>':'<div class="empty"><b>조건에 맞는 문항이 없어요</b>필터를 바꿔 보세요.</div>';
   return h+backupRow();
 }
@@ -12008,12 +12028,12 @@ function backupRow(){return `<div class="row no-print" style="margin-top:18px"><
 function noteCard(n){
   const p=n.snap,s=SM[p.subj]||SUBJ[0],id=esc(n.pid);
   return `<article class="card note" style="--c:${s.c}" id="n-${id}">
-   <div class="nhead"><span class="num">${esc(p.no??'')}</span><span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span><span class="date">${esc(n.added)} 작성${n.wrong>1?` · ${n.wrong}번 틀림`:''}</span></div>
+   <div class="nhead">${numTag(p.no)}<span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span><span class="date">${esc(n.added)} 작성${n.wrong>1?` · ${n.wrong}번 틀림`:''}</span></div>
    <div class="qbody">${esc(p.text)}${p.img?`<img class="qimg" src="${esc(p.img)}" alt="${esc(p.exam)} ${esc(p.no)}번 문제" loading="lazy">`:''}</div>
    ${p.choices&&p.choices.some(c=>c)?'<div class="qbody" style="padding-top:0">'+p.choices.map((c,i)=>`${MK[i]} ${esc(c)}`).join('　 ')+'</div>':''}
    <div class="ansline">${n.my?`<span>내 답 <span class="my">${esc(ansTxt(p,n.my))}</span></span>`:'<span class="hint">직접 담은 문제</span>'}
-     ${p.answer?`<span id="ra-${id}" ${n.showA?'':'hidden'}>정답 <span class="rt">${esc(ansTxt(p,p.answer))}</span></span>
-     <button data-showa="${id}">${n.showA?'정답 가리기':'정답 보기'}</button>`:'<span class="hint">정답 등록 전</span>'}</div>
+     ${p.essay?(hasSol(p)?`<button data-showa="${id}" aria-expanded="${!!n.showA}">${n.showA?'예시답안 가리기':'예시답안 보기'}</button>`:'<span class="hint">예시답안이 공개되지 않은 문제</span>'):p.answer?`<span id="ra-${id}" ${n.showA?'':'hidden'}>정답 <span class="rt">${esc(ansTxt(p,p.answer))}</span></span>
+     <button data-showa="${id}">${n.showA?'정답 가리기':'정답 보기'}</button>`:'<span class="hint">정답 등록 전</span>'}</div>${n.showA&&hasSol(p)?solImgs(p):''}
    <div class="write">
      <div><div class="lbl">손으로 풀기 <small>눌러서 크게 연 다음 애플펜슬로 써요 · 자동 저장</small></div>
        <div class="pad" style="margin-top:6px">
@@ -12473,11 +12493,11 @@ function teacherStudents(st){
 }
 function teacherHard(st){
   const ids=new Set(st.map(p=>p.user_id)),agg={};for(const r of T.rows)if(ids.has(r.user_id))agg[r.pid]=(agg[r.pid]||0)+1;
-  const list=Object.entries(agg).map(([pid,n])=>({n,p:P(pid)})).filter(a=>a.p&&(!T.subj||a.p.subj===T.subj)).sort((a,b)=>b.n-a.n).slice(0,40);
-  let h=`<div class="filters"><select id="t-subj" aria-label="과목"><option value="">모든 과목</option>${SUBJ.map(s=>`<option value="${s.k}" ${T.subj===s.k?'selected':''}>${esc(s.name)}</option>`).join('')}</select><span class="hint">오답노트에 담은 학생이 많은 순서예요.</span></div>`;
+  const list=Object.entries(agg).map(([pid,n])=>({n,p:P(pid)})).filter(a=>a.p&&(!T.subj||(a.p.essay?'essay':a.p.subj)===T.subj)).sort((a,b)=>b.n-a.n).slice(0,40);
+  let h=`<div class="filters"><select id="t-subj" aria-label="과목"><option value="">모든 과목</option>${(BASE.some(p=>p.essay)?[...SUBJ,ESS]:SUBJ).map(s=>`<option value="${s.k}" ${T.subj===s.k?'selected':''}>${esc(s.name)}</option>`).join('')}</select><span class="hint">오답노트에 담은 학생이 많은 순서예요.</span></div>`;
   if(!list.length)return h+'<div class="empty"><b>아직 담은 문제가 없어요</b>학생들이 오답노트에 문제를 담으면 여기에 모여요.</div>';
   h+='<div class="list">'+list.map(a=>{const p=a.p,s=SM[p.subj];
-    return `<details class="card hard" style="--c:${s.c}"><summary><span class="num">${esc(p.no)}</span><span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span>
+    return `<details class="card hard" style="--c:${s.c}"><summary>${numTag(p.no)}<span class="src">${esc(p.exam)}</span><span class="tag">${esc(s.name)} · ${esc(p.unit)}</span>
       <span class="hw"><b>${a.n}명</b>이 담음</span></summary>
       <div class="qbody">${p.img?`<img class="qimg" src="${esc(p.img)}" alt="${esc(p.exam)} ${esc(p.no)}번" loading="lazy">`:esc(p.text)}${p.answer?`<div class="hint">정답 ${esc(ansTxt(p,p.answer))}</div>`:''}</div></details>`}).join('')+'</div>';
   return h;
@@ -12487,7 +12507,7 @@ function teacherDetail(){
   if(!d.notes)return h+'<p class="lead">오답노트를 불러오는 중…</p>';
   if(!d.notes.length)return h+'<div class="empty"><b>아직 오답노트가 없어요</b></div>';
   return h+'<div class="list">'+d.notes.map(n=>{const q=n.snap,s=SM[q.subj]||SUBJ[0],k=esc(n.pid),last=(n.retries||[]).slice(-1)[0];
-    return `<article class="card note" style="--c:${s.c}"><div class="nhead"><span class="num">${esc(q.no??'')}</span><span class="src">${esc(q.exam)}</span><span class="tag">${esc(s.name)} · ${esc(q.unit)}</span><span class="date">${esc(n.added)} 작성${n.wrong>1?` · ${n.wrong}번 틀림`:''}</span></div>
+    return `<article class="card note" style="--c:${s.c}"><div class="nhead">${numTag(q.no)}<span class="src">${esc(q.exam)}</span><span class="tag">${esc(s.name)} · ${esc(q.unit)}</span><span class="date">${esc(n.added)} 작성${n.wrong>1?` · ${n.wrong}번 틀림`:''}</span></div>
      <div class="qbody">${esc(q.text)}${q.img?`<img class="qimg" src="${esc(q.img)}" alt="" loading="lazy">`:''}</div>
      <div class="ansline">${n.my?`<span>학생 답 <span class="my">${esc(ansTxt(q,n.my))}</span></span>`:'<span class="hint">직접 담은 문제</span>'}${q.answer?`<span>정답 <span class="rt">${esc(ansTxt(q,q.answer))}</span></span>`:''}${(n.retries||[]).length?`<span>다시 풀기 ${n.retries.length}번${last?(last.ok?' · 마지막에 맞힘':' · 마지막에 틀림'):''}</span>`:''}</div>
      <div class="write">
@@ -12565,6 +12585,8 @@ $('app').addEventListener('click',e=>{
   else if(d.npts!==undefined){ui.np=d.npts;persistUI();render(true)}
   else if(d.pts!==undefined&&b.classList.contains('chip')){ui.pts=d.pts;persistUI();render(true)}
   else if(d.unit!==undefined&&b.classList.contains('chip')&&!d.reason){ui.unit=d.unit;persistUI();render(true)}
+  else if(d.euniv){ui.eu=d.euniv;ui.ex='';persistUI();render(true)}
+  else if(d.eexam){ui.ex=d.eexam;persistUI();render(true)}
   else if(d.exam){ui.exam=d.exam;ui.part='';persistUI();render(true)}
   else if(d.part!==undefined){ui.part=d.part;persistUI();render(true)}
   else if(d.qa){shownA.has(d.qa)?shownA.delete(d.qa):shownA.add(d.qa);rerenderCard(d.qa)}
