@@ -3,6 +3,6 @@
 window.OHDAP_CFG = {
   url: 'https://tgwoilouraqokvfqgbfi.supabase.co',
   key: 'sb_publishable_CfV3uOh19rIJAadPZvwxGQ_yamH_VmF',
-  // 유튜브 음악 검색용 API 키(YouTube Data API v3). 이 사이트 주소에서만 되도록 제한한 키를 넣으세요. 비어 있으면 음악 버튼이 안 보입니다.
+  // 해설 영상 검색용 API 키(YouTube Data API v3). 이 사이트 주소에서만 되도록 제한한 키를 넣으세요. 비어 있으면 해설 영상 버튼이 안 보입니다.
   ytKey: 'AIzaSyD_dXLhsZ034gtOIge_wTv6gp9DBqBd66I'
 };
