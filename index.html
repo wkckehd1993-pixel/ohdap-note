@@ -13626,7 +13626,8 @@ function viewTeacher(){
   if(T.detail)return h+teacherDetail();
   const st=T.prof.filter(p=>!p.is_teacher);
   h+=`<div class="tabs"><button data-ttab="students" class="${T.tab==='students'?'on':''}">학생 목록</button><button data-ttab="hard" class="${T.tab==='hard'?'on':''}">많이 담은 문제</button></div>
-   <button class="btn" id="t-reload" style="margin-left:8px">새로고침</button>`;
+   <button class="btn" id="t-reload" style="margin-left:8px">새로고침</button> <button class="btn navy" id="t-backup" ${T.bking?'disabled':''}>${T.bking?'백업 만드는 중…':'전체 백업'}</button>
+   ${T.bk?`<p class="hint" role="status">학생 ${T.bk.n}명, 오답노트 ${T.bk.m}개를 담았어요. 파일이 저장되지 않았으면 <a href="${T.bk.url}" download="${T.bk.file}">여기를 눌러 받기</a>. 학생 이름과 풀이가 들어 있으니 안전한 곳에 보관하세요.</p>`:''}`;
   h+=`<div class="stats"><div class="stat"><b>${st.length}</b><small>가입한 학생</small></div><div class="stat"><b style="color:var(--hl)">${T.rows.filter(r=>st.some(p=>p.user_id===r.user_id)).length}</b><small>오답노트 (전체 합)</small></div></div>`;
   return h+(T.tab==='students'?teacherStudents(st):teacherHard(st));
 }
@@ -13676,6 +13677,19 @@ async function openStudent(uid){const prof=T.prof.find(p=>p.user_id===uid);if(!p
     T.detail.notes=rows.map(r=>freshNote(Object.assign({pid:r.pid},r.data))).sort((a,b)=>String(b.last||'').localeCompare(String(a.last||'')))}
   catch(e){toast('불러오지 못했어요: '+(e.message||e));T.detail=null}
   if(cur()==='teacher')render(true)}
+// 전체 백업: 모든 계정의 학번·이름·푼 문제 표시와 오답노트를 파일 하나로 (비밀번호는 읽을 수 없어 빠짐)
+async function backupAll(){if(T.bking)return;T.bking=true;render(true);
+  try{const prof=await fetchAll(()=>sb.from('ohdap_profile').select('user_id,sid,name,is_teacher,tries,updated_at').order('user_id'));
+    const rows=[];for(let i=0;;){const {data,error}=await sb.from('ohdap_notes').select('user_id,pid,data,updated_at').order('user_id').order('pid').range(i,i+199);if(error)throw error;if(!data.length)break;rows.push(...data);i+=data.length} // 손풀이·사진이 커서 조금씩 받음
+    const by={};for(const {user_id,...r} of rows)(by[user_id]||(by[user_id]=[])).push(r);
+    const users=prof.map(p=>Object.assign({},p,{notes:by[p.user_id]||[]})),d=new Date(),z=n=>String(n).padStart(2,'0');
+    const file=`오답노트_백업_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.json`;
+    if(T.bk)URL.revokeObjectURL(T.bk.url);
+    const url=URL.createObjectURL(new Blob([JSON.stringify({app:'ohdap-note',ver:1,at:d.toISOString(),users})],{type:'application/json'}));
+    T.bk={url,file,n:prof.filter(p=>!p.is_teacher).length,m:rows.length};
+    const a=document.createElement('a');a.href=url;a.download=file;document.body.appendChild(a);a.click();a.remove()}
+  catch(e){toast('백업하지 못했어요: '+(e.message||e))}
+  T.bking=false;if(cur()==='teacher')render(true)}
 function wireTeacher(){
   if(!T.loaded&&!T.err)loadTeacher();
   const q=$('t-q');if(q)q.oninput=()=>{T.q=q.value;const pos=q.selectionStart;render(true);const n=$('t-q');n.focus();n.setSelectionRange(pos,pos)};
@@ -13685,6 +13699,7 @@ function wireTeacher(){
 async function teacherClick(b){const d=b.dataset;
   if(d.ttab){T.tab=d.ttab;render(true);return true}
   if(b.id==='t-reload'){T.loaded=false;T.err='';render(true);loadTeacher(true);return true}
+  if(b.id==='t-backup'){backupAll();return true}
   if(b.id==='t-back'){T.detail=null;render();return true}
   if(d.tview){openStudent(d.tview);return true}
   if(d.tpw){const sid=d.tpw;modal(`${sid} 비밀번호 초기화`,'새 비밀번호를 적고 ‘바꾸기’를 누르세요 (6자 이상). 오답노트는 그대로 남아요. 바꾼 비밀번호를 학생에게 알려 주세요.','','바꾸기',t=>{const pw=t.trim();if(pw.length<6)throw '비밀번호는 6자 이상이에요';
