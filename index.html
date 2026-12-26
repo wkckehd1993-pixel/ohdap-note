@@ -268,7 +268,14 @@ details.more .photos{margin-top:6px}
 .modal h3{color:var(--navy);font-size:17px}
 .modal textarea{min-height:140px;font-size:13px;font-family:monospace}
 .sample{font-size:12px;color:var(--mut);margin:-8px 0 12px}
-@media(max-width:440px){.lg2{display:none}}
+/* 휴대폰: 윗줄은 제목·로그아웃, 아랫줄은 메뉴 */
+@media(max-width:640px){
+  .bar{height:auto;flex-wrap:wrap;gap:6px 8px;padding:8px 12px}
+  .who{margin-left:auto;order:2}
+  nav{order:3;width:100%;margin-left:0}
+  nav a{flex:1;text-align:center;padding:8px 4px}
+  nav a[hidden]{display:none}
+}
 @media(max-width:640px){.logo{font-size:14px}nav a{padding:7px 9px;font-size:13px}.bar{gap:8px}.stat b{font-size:22px}}
 @media print{header,nav,.tabs,.filters,.qfoot,.retry,.no-print,.addph,.paste,.gn,.ph button,.btn,.stats,.bars{display:none!important}
  body{background:#fff;color:#000}.card{break-inside:avoid;box-shadow:none;border-color:#999}.write{background:#fff}
